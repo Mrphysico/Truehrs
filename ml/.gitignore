@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+models/*.onnx
+data/faces.json
+photos

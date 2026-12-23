@@ -1,0 +1,38 @@
+"""Configuration defaults for the local face recognition service."""
+
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+MODELS_DIR = BASE_DIR / "models"
+DATA_DIR = BASE_DIR / "data"
+
+DETECTOR_MODEL_FILENAME = "face_detection_yunet_2023mar.onnx"
+RECOGNIZER_MODEL_FILENAME = "face_recognition_sface_2021dec.onnx"
+
+DETECTOR_MODEL_PATH = MODELS_DIR / DETECTOR_MODEL_FILENAME
+RECOGNIZER_MODEL_PATH = MODELS_DIR / RECOGNIZER_MODEL_FILENAME
+FACES_DB_PATH = DATA_DIR / "faces.json"
+
+DETECTOR_MODEL_URL = (
+    "https://github.com/opencv/opencv_zoo/raw/main/models/"
+    f"face_detection_yunet/{DETECTOR_MODEL_FILENAME}"
+)
+RECOGNIZER_MODEL_URL = (
+    "https://github.com/opencv/opencv_zoo/raw/main/models/"
+    f"face_recognition_sface/{RECOGNIZER_MODEL_FILENAME}"
+)
+
+# YuNet detection parameters
+DETECTOR_SCORE_THRESHOLD = 0.9
+DETECTOR_NMS_THRESHOLD = 0.3
+DETECTOR_TOP_K = 5000
+
+# SFace cosine similarity threshold (official OpenCV Zoo recommendation)
+COSINE_THRESHOLD = 0.363
+
+# Live recognition stability / deduplication defaults
+CONSECUTIVE_FRAMES_REQUIRED = 5
+COOLDOWN_SECONDS = 10.0
+
+DEFAULT_CAMERA_INDEX = 0
+UNKNOWN_LABEL = "Unknown"
