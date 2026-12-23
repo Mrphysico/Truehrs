@@ -10,11 +10,14 @@ import sys
 import cv2
 
 from config import (
+    CAMERA_HEIGHT,
+    CAMERA_WIDTH,
     CONSECUTIVE_FRAMES_REQUIRED,
     COOLDOWN_SECONDS,
     COSINE_THRESHOLD,
     DEFAULT_CAMERA_INDEX,
     DETECTOR_MODEL_PATH,
+    DETECTOR_SCORE_THRESHOLD,
     FACES_DB_PATH,
     MAX_MISSED_FRAMES,
     MIN_FACE_SIZE,
@@ -34,12 +37,20 @@ from storage import FaceStore, JSONFaceStore, StorageError
 from tracker import RecognitionTracker
 
 
-def _open_camera(camera_index: int) -> cv2.VideoCapture | None:
-    """Open the requested camera device and verify it can be used."""
+def _open_camera(
+    camera_index: int,
+    width: int = CAMERA_WIDTH,
+    height: int = CAMERA_HEIGHT,
+) -> cv2.VideoCapture | None:
+    """Open the requested camera device and request the target resolution."""
     cap = cv2.VideoCapture(camera_index)
     if not cap.isOpened():
         cap.release()
         return None
+    if width > 0:
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+    if height > 0:
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
     return cap
 
 
@@ -253,6 +264,8 @@ def run_live_recognition(
     unknown_required_frames: int = UNKNOWN_FRAMES_REQUIRED,
     min_face_size: int = MIN_FACE_SIZE,
     min_sharpness: float = MIN_SHARPNESS,
+    camera_width: int = CAMERA_WIDTH,
+    camera_height: int = CAMERA_HEIGHT,
 ) -> int:
     """Run live face recognition until 'q' is pressed or Ctrl+C."""
     try:
@@ -270,7 +283,7 @@ def run_live_recognition(
         )
         return 1
 
-    cap = _open_camera(camera_index)
+    cap = _open_camera(camera_index, width=camera_width, height=camera_height)
     if cap is None:
         print(
             f"Error: Camera {camera_index} is unavailable. "
@@ -279,6 +292,8 @@ def run_live_recognition(
         )
         return 1
 
+    actual_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    actual_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     tracker = RecognitionTracker(
         required_frames=required_frames,
         cooldown_seconds=cooldown_seconds,
@@ -289,7 +304,7 @@ def run_live_recognition(
     total_samples = sum(len(samples) for samples in gallery.values())
     print(
         f"Loaded {len(gallery)} identity(ies) ({total_samples} sample(s)). "
-        f"Threshold={recognizer.cosine_threshold:.3f}, "
+        f"Camera={actual_w}x{actual_h}, threshold={recognizer.cosine_threshold:.3f}, "
         f"frames={required_frames}, unknown_frames={unknown_required_frames}, "
         f"cooldown={cooldown_seconds:.1f}s, min_face={min_face_size}px, "
         f"min_sharpness={min_sharpness:.1f}."
@@ -449,6 +464,27 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     start_parser.add_argument(
+        "--det-threshold",
+        type=float,
+        default=DETECTOR_SCORE_THRESHOLD,
+        help=(
+            "YuNet face detection confidence threshold; lower catches farther faces "
+            f"(default: {DETECTOR_SCORE_THRESHOLD})."
+        ),
+    )
+    start_parser.add_argument(
+        "--width",
+        type=int,
+        default=CAMERA_WIDTH,
+        help=f"Requested camera width in pixels (default: {CAMERA_WIDTH}).",
+    )
+    start_parser.add_argument(
+        "--height",
+        type=int,
+        default=CAMERA_HEIGHT,
+        help=f"Requested camera height in pixels (default: {CAMERA_HEIGHT}).",
+    )
+    start_parser.add_argument(
         "--min-sharpness",
         type=float,
         default=MIN_SHARPNESS,
@@ -515,6 +551,7 @@ def main(argv: list[str] | None = None) -> int:
         recognizer = FaceRecognizer(
             detector_path=args.detector,
             recognizer_path=args.recognizer,
+            score_threshold=getattr(args, "det_threshold", DETECTOR_SCORE_THRESHOLD),
             cosine_threshold=args.threshold,
         )
     except (ModelNotFoundError, FaceRecognitionError) as exc:
@@ -540,6 +577,8 @@ def main(argv: list[str] | None = None) -> int:
             unknown_required_frames=args.unknown_frames,
             min_face_size=args.min_face_size,
             min_sharpness=args.min_sharpness,
+            camera_width=args.width,
+            camera_height=args.height,
         )
 
     return 1

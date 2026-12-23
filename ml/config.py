@@ -23,7 +23,7 @@ RECOGNIZER_MODEL_URL = (
 )
 
 # YuNet detection parameters
-DETECTOR_SCORE_THRESHOLD = 0.9
+DETECTOR_SCORE_THRESHOLD = 0.7  # Lowered from 0.9 to catch smaller/distant faces
 DETECTOR_NMS_THRESHOLD = 0.3
 DETECTOR_TOP_K = 5000
 
@@ -34,9 +34,13 @@ COSINE_THRESHOLD = 0.363
 CONSECUTIVE_FRAMES_REQUIRED = 5
 UNKNOWN_FRAMES_REQUIRED = 10
 COOLDOWN_SECONDS = 10.0
-MIN_FACE_SIZE = 50       # Skip tiny distant faces (pixels) while walking in
+MIN_FACE_SIZE = 28       # Minimum face size (px); smaller lets distant faces match
 MIN_SHARPNESS = 0.0      # Optional Laplacian variance filter (e.g. 30-50 for motion blur)
 MAX_MISSED_FRAMES = 2    # Tolerate brief 1-2 frame blur without resetting streak
+
+# Camera capture resolution (higher resolution greatly increases detection range)
+CAMERA_WIDTH = 1280
+CAMERA_HEIGHT = 720
 
 DEFAULT_CAMERA_INDEX = 0
 UNKNOWN_LABEL = "Unknown"
