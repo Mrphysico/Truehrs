@@ -266,6 +266,7 @@ def run_live_recognition(
     min_sharpness: float = MIN_SHARPNESS,
     camera_width: int = CAMERA_WIDTH,
     camera_height: int = CAMERA_HEIGHT,
+    focal_length_px: float | None = None,
 ) -> int:
     """Run live face recognition until 'q' is pressed or Ctrl+C."""
     try:
@@ -319,18 +320,26 @@ def run_live_recognition(
                 return 1
 
             faces = recognizer.detect(frame)
+            frame_w = frame.shape[1]
             frame_results: list[tuple[str, float]] = []
 
             for face in faces:
                 _, _, w, h = face.bbox
+                distance_m = recognizer.estimate_distance_meters(
+                    face.bbox,
+                    frame_width=frame_w,
+                    focal_length_px=focal_length_px,
+                )
+                dist_text = f" ~{distance_m:.1f}m" if distance_m is not None else ""
+
                 if min_face_size > 0 and min(w, h) < min_face_size:
-                    _draw_box(frame, face.bbox, "Too far", (160, 160, 160))
+                    _draw_box(frame, face.bbox, f"Too far{dist_text}", (160, 160, 160))
                     continue
 
                 if min_sharpness > 0.0:
                     sharpness = recognizer.face_sharpness(frame, face.bbox)
                     if sharpness < min_sharpness:
-                        _draw_box(frame, face.bbox, "Blurry", (0, 200, 255))
+                        _draw_box(frame, face.bbox, f"Blurry{dist_text}", (0, 200, 255))
                         continue
 
                 embedding = recognizer.extract_embedding(frame, face)
@@ -338,7 +347,7 @@ def run_live_recognition(
                 frame_results.append((match.name, match.score))
 
                 color = (0, 200, 0) if match.is_match else (0, 0, 255)
-                label = f"{match.name} ({match.score:.2f})"
+                label = f"{match.name} ({match.score:.2f}){dist_text}"
                 _draw_box(frame, face.bbox, label, color)
 
             events = tracker.update_frame(frame_results)
@@ -485,6 +494,15 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Requested camera height in pixels (default: {CAMERA_HEIGHT}).",
     )
     start_parser.add_argument(
+        "--focal-length",
+        type=float,
+        default=None,
+        help=(
+            "Optional calibrated camera focal length in pixels for distance estimation. "
+            "Auto-estimated from frame width and 65° FOV if omitted."
+        ),
+    )
+    start_parser.add_argument(
         "--min-sharpness",
         type=float,
         default=MIN_SHARPNESS,
@@ -579,6 +597,7 @@ def main(argv: list[str] | None = None) -> int:
             min_sharpness=args.min_sharpness,
             camera_width=args.width,
             camera_height=args.height,
+            focal_length_px=args.focal_length,
         )
 
     return 1

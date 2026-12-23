@@ -42,5 +42,9 @@ MAX_MISSED_FRAMES = 2    # Tolerate brief 1-2 frame blur without resetting strea
 CAMERA_WIDTH = 1280
 CAMERA_HEIGHT = 720
 
+# Approximate pinhole-camera distance estimation
+AVERAGE_FACE_WIDTH_M = 0.145      # Average adult face width in meters (~14.5 cm)
+DEFAULT_HORIZONTAL_FOV_DEG = 65.0  # Typical laptop/USB webcam horizontal FOV
+
 DEFAULT_CAMERA_INDEX = 0
 UNKNOWN_LABEL = "Unknown"

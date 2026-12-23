@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -10,7 +11,9 @@ import cv2
 import numpy as np
 
 from config import (
+    AVERAGE_FACE_WIDTH_M,
     COSINE_THRESHOLD,
+    DEFAULT_HORIZONTAL_FOV_DEG,
     DETECTOR_MODEL_PATH,
     DETECTOR_MODEL_URL,
     DETECTOR_NMS_THRESHOLD,
@@ -151,6 +154,29 @@ class FaceRecognizer:
             confidence = float(row[-1])
             results.append(DetectedFace(bbox=(x, y, w, h), confidence=confidence, raw=row))
         return results
+
+    @staticmethod
+    def estimate_distance_meters(
+        bbox: tuple[int, int, int, int],
+        frame_width: int,
+        focal_length_px: float | None = None,
+        face_width_m: float = AVERAGE_FACE_WIDTH_M,
+        hfov_deg: float = DEFAULT_HORIZONTAL_FOV_DEG,
+    ) -> float | None:
+        """Estimate approximate distance to a face in meters using a pinhole model.
+
+        Uses `focal_length_px` if provided (for calibrated cameras), otherwise
+        approximates focal length from `frame_width` and `hfov_deg`.
+        """
+        face_w_px = bbox[2]
+        if face_w_px <= 0 or frame_width <= 0:
+            return None
+
+        if focal_length_px is None or focal_length_px <= 0.0:
+            half_fov_rad = math.radians(hfov_deg / 2.0)
+            focal_length_px = frame_width / (2.0 * math.tan(half_fov_rad))
+
+        return float((face_width_m * focal_length_px) / face_w_px)
 
     @staticmethod
     def face_sharpness(image: np.ndarray, bbox: tuple[int, int, int, int]) -> float:
