@@ -16,7 +16,11 @@ from config import (
     DEFAULT_CAMERA_INDEX,
     DETECTOR_MODEL_PATH,
     FACES_DB_PATH,
+    MAX_MISSED_FRAMES,
+    MIN_FACE_SIZE,
+    MIN_SHARPNESS,
     RECOGNIZER_MODEL_PATH,
+    UNKNOWN_FRAMES_REQUIRED,
 )
 from recognizer import (
     FaceRecognitionError,
@@ -61,6 +65,13 @@ def _draw_box(
     )
 
 
+SUPPORTED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+
+
+def _is_image_file(path: Path) -> bool:
+    return path.is_file() and path.suffix.lower() in SUPPORTED_IMAGE_EXTENSIONS
+
+
 def enroll_from_image(
     recognizer: FaceRecognizer,
     store: FaceStore,
@@ -78,6 +89,76 @@ def enroll_from_image(
 
     print(f"Enrolled '{name}' from {image_path} (total samples: {total}).")
     return 0
+
+
+def enroll_from_folder(
+    recognizer: FaceRecognizer,
+    store: FaceStore,
+    folder: Path,
+) -> int:
+    """Batch-enroll people from a folder.
+
+    Supports both layouts in the same folder:
+      1. Subfolders per person:  folder/Ayush/1.jpg, folder/Ayush/2.jpg
+      2. Flat image files:       folder/Ayush.jpg, folder/Rohan.png
+    """
+    if not folder.exists():
+        print(f"Error: Folder not found: {folder}", file=sys.stderr)
+        return 1
+    if not folder.is_dir():
+        print(f"Error: Path is not a folder: {folder}", file=sys.stderr)
+        return 1
+
+    jobs: list[tuple[str, Path]] = []
+
+    for entry in sorted(folder.iterdir(), key=lambda p: p.name.lower()):
+        if entry.is_dir():
+            person_name = entry.name.strip()
+            if not person_name:
+                continue
+            for img in sorted(entry.iterdir(), key=lambda p: p.name.lower()):
+                if _is_image_file(img):
+                    jobs.append((person_name, img))
+        elif _is_image_file(entry):
+            person_name = entry.stem.strip()
+            if person_name:
+                jobs.append((person_name, entry))
+
+    if not jobs:
+        print(
+            f"Error: No supported image files found in {folder}. "
+            f"Supported: {', '.join(sorted(SUPPORTED_IMAGE_EXTENSIONS))}",
+            file=sys.stderr,
+        )
+        return 1
+
+    enrolled = 0
+    skipped = 0
+    people_enrolled: set[str] = set()
+
+    print(f"Found {len(jobs)} image(s) in {folder}. Starting batch enrollment...")
+    for person_name, image_path in jobs:
+        try:
+            image = recognizer.load_image(image_path)
+            embedding = recognizer.enroll_image(image)
+            total = store.add_embedding(person_name, embedding)
+            enrolled += 1
+            people_enrolled.add(person_name)
+            print(f"  [OK]   '{person_name}' <- {image_path} (total samples: {total})")
+        except (
+            ImageReadError,
+            NoFaceDetectedError,
+            MultipleFacesDetectedError,
+            StorageError,
+        ) as exc:
+            skipped += 1
+            print(f"  [SKIP] '{person_name}' <- {image_path}: {exc}")
+
+    print(
+        f"\nBatch complete: {enrolled} sample(s) enrolled across "
+        f"{len(people_enrolled)} person(s), {skipped} skipped."
+    )
+    return 0 if enrolled > 0 else 1
 
 
 def enroll_from_camera(
@@ -169,6 +250,9 @@ def run_live_recognition(
     camera_index: int,
     required_frames: int,
     cooldown_seconds: float,
+    unknown_required_frames: int = UNKNOWN_FRAMES_REQUIRED,
+    min_face_size: int = MIN_FACE_SIZE,
+    min_sharpness: float = MIN_SHARPNESS,
 ) -> int:
     """Run live face recognition until 'q' is pressed or Ctrl+C."""
     try:
@@ -198,13 +282,17 @@ def run_live_recognition(
     tracker = RecognitionTracker(
         required_frames=required_frames,
         cooldown_seconds=cooldown_seconds,
+        unknown_required_frames=unknown_required_frames,
+        max_missed_frames=MAX_MISSED_FRAMES,
     )
     window_title = "Face Recognition (press q to quit)"
     total_samples = sum(len(samples) for samples in gallery.values())
     print(
         f"Loaded {len(gallery)} identity(ies) ({total_samples} sample(s)). "
         f"Threshold={recognizer.cosine_threshold:.3f}, "
-        f"frames={required_frames}, cooldown={cooldown_seconds:.1f}s."
+        f"frames={required_frames}, unknown_frames={unknown_required_frames}, "
+        f"cooldown={cooldown_seconds:.1f}s, min_face={min_face_size}px, "
+        f"min_sharpness={min_sharpness:.1f}."
     )
     print("Starting live recognition. Press 'q' in the preview window or Ctrl+C to stop.")
 
@@ -219,6 +307,17 @@ def run_live_recognition(
             frame_results: list[tuple[str, float]] = []
 
             for face in faces:
+                _, _, w, h = face.bbox
+                if min_face_size > 0 and min(w, h) < min_face_size:
+                    _draw_box(frame, face.bbox, "Too far", (160, 160, 160))
+                    continue
+
+                if min_sharpness > 0.0:
+                    sharpness = recognizer.face_sharpness(frame, face.bbox)
+                    if sharpness < min_sharpness:
+                        _draw_box(frame, face.bbox, "Blurry", (0, 200, 255))
+                        continue
+
                 embedding = recognizer.extract_embedding(frame, face)
                 match = recognizer.match(embedding, gallery)
                 frame_results.append((match.name, match.score))
@@ -255,14 +354,23 @@ def build_parser() -> argparse.ArgumentParser:
 
     # enroll command
     enroll_parser = subparsers.add_parser(
-        "enroll", help="Enroll a face sample from an image or camera."
+        "enroll", help="Enroll face sample(s) from an image, folder, or camera."
     )
     enroll_parser.add_argument(
-        "--name", required=True, help='Person name (e.g., "Ayush").'
+        "--name",
+        help='Person name (e.g., "Ayush"). Required for --image and --camera.',
     )
     source_group = enroll_parser.add_mutually_exclusive_group(required=True)
     source_group.add_argument(
         "--image", type=Path, help="Path to an image containing exactly one face."
+    )
+    source_group.add_argument(
+        "--folder",
+        type=Path,
+        help=(
+            "Path to a folder for batch enrollment "
+            "(either folder/Name/photo.jpg or folder/Name.jpg)."
+        ),
     )
     source_group.add_argument(
         "--camera",
@@ -323,6 +431,33 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     start_parser.add_argument(
+        "--unknown-frames",
+        type=int,
+        default=UNKNOWN_FRAMES_REQUIRED,
+        help=(
+            "Consecutive frames required before printing Unknown "
+            f"(default: {UNKNOWN_FRAMES_REQUIRED})."
+        ),
+    )
+    start_parser.add_argument(
+        "--min-face-size",
+        type=int,
+        default=MIN_FACE_SIZE,
+        help=(
+            "Ignore faces smaller than this many pixels (width or height) "
+            f"(default: {MIN_FACE_SIZE})."
+        ),
+    )
+    start_parser.add_argument(
+        "--min-sharpness",
+        type=float,
+        default=MIN_SHARPNESS,
+        help=(
+            "Skip blurry faces below this Laplacian variance "
+            f"(default: {MIN_SHARPNESS}, try 30-50 for walking blur)."
+        ),
+    )
+    start_parser.add_argument(
         "--cooldown",
         type=float,
         default=COOLDOWN_SECONDS,
@@ -351,13 +486,26 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    if args.command == "enroll" and not args.name.strip():
-        print("Error: --name cannot be empty.", file=sys.stderr)
-        return 1
+    if args.command == "enroll" and args.folder is None:
+        if not args.name or not args.name.strip():
+            print(
+                "Error: --name is required (and cannot be empty) for --image and --camera.",
+                file=sys.stderr,
+            )
+            return 1
 
     if args.command == "start":
         if args.frames < 1:
             print("Error: --frames must be at least 1.", file=sys.stderr)
+            return 1
+        if args.unknown_frames < 1:
+            print("Error: --unknown-frames must be at least 1.", file=sys.stderr)
+            return 1
+        if args.min_face_size < 0:
+            print("Error: --min-face-size cannot be negative.", file=sys.stderr)
+            return 1
+        if args.min_sharpness < 0:
+            print("Error: --min-sharpness cannot be negative.", file=sys.stderr)
             return 1
         if args.cooldown < 0:
             print("Error: --cooldown cannot be negative.", file=sys.stderr)
@@ -376,6 +524,8 @@ def main(argv: list[str] | None = None) -> int:
     store = JSONFaceStore(args.db)
 
     if args.command == "enroll":
+        if args.folder is not None:
+            return enroll_from_folder(recognizer, store, args.folder)
         if args.image is not None:
             return enroll_from_image(recognizer, store, args.name.strip(), args.image)
         return enroll_from_camera(recognizer, store, args.name.strip(), args.camera_index)
@@ -387,6 +537,9 @@ def main(argv: list[str] | None = None) -> int:
             camera_index=args.camera_index,
             required_frames=args.frames,
             cooldown_seconds=args.cooldown,
+            unknown_required_frames=args.unknown_frames,
+            min_face_size=args.min_face_size,
+            min_sharpness=args.min_sharpness,
         )
 
     return 1

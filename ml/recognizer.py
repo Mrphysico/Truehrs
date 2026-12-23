@@ -124,8 +124,15 @@ class FaceRecognizer:
             )
         return image
 
-    def detect(self, image: np.ndarray) -> list[DetectedFace]:
-        """Detect all faces in a BGR image."""
+    def detect(
+        self,
+        image: np.ndarray,
+        min_face_size: int = 0,
+    ) -> list[DetectedFace]:
+        """Detect all faces in a BGR image.
+
+        If `min_face_size > 0`, faces smaller than that (width or height) are excluded.
+        """
         if image is None or image.size == 0:
             return []
 
@@ -139,9 +146,29 @@ class FaceRecognizer:
         results: list[DetectedFace] = []
         for row in raw_faces:
             x, y, w, h = (int(round(v)) for v in row[:4])
+            if min_face_size > 0 and min(w, h) < min_face_size:
+                continue
             confidence = float(row[-1])
             results.append(DetectedFace(bbox=(x, y, w, h), confidence=confidence, raw=row))
         return results
+
+    @staticmethod
+    def face_sharpness(image: np.ndarray, bbox: tuple[int, int, int, int]) -> float:
+        """Estimate face sharpness using the variance of the Laplacian.
+
+        Lower values indicate motion blur or out-of-focus frames.
+        """
+        img_h, img_w = image.shape[:2]
+        x, y, w, h = bbox
+        x1 = max(0, x)
+        y1 = max(0, y)
+        x2 = min(img_w, x + w)
+        y2 = min(img_h, y + h)
+        if x2 <= x1 or y2 <= y1:
+            return 0.0
+        crop = image[y1:y2, x1:x2]
+        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+        return float(cv2.Laplacian(gray, cv2.CV_64F).var())
 
     def extract_embedding(self, image: np.ndarray, face: DetectedFace) -> np.ndarray:
         """Align a detected face and extract its L2-normalized SFace embedding."""

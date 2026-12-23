@@ -32,7 +32,11 @@ COSINE_THRESHOLD = 0.363
 
 # Live recognition stability / deduplication defaults
 CONSECUTIVE_FRAMES_REQUIRED = 5
+UNKNOWN_FRAMES_REQUIRED = 10
 COOLDOWN_SECONDS = 10.0
+MIN_FACE_SIZE = 50       # Skip tiny distant faces (pixels) while walking in
+MIN_SHARPNESS = 0.0      # Optional Laplacian variance filter (e.g. 30-50 for motion blur)
+MAX_MISSED_FRAMES = 2    # Tolerate brief 1-2 frame blur without resetting streak
 
 DEFAULT_CAMERA_INDEX = 0
 UNKNOWN_LABEL = "Unknown"

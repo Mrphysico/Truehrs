@@ -65,10 +65,14 @@ curl -L -o models/face_recognition_sface_2021dec.onnx \
 # 1. Enroll from an image (must contain exactly 1 face)
 python main.py enroll --name "Ayush" --image photo.jpg
 
-# 2. Enroll from camera (SPACE captures a sample, q quits)
+# 2. Batch-enroll everyone at once from a folder
+#    Supports folder/Ayush/1.jpg (multiple samples) AND folder/Ayush.jpg
+python main.py enroll --folder photos
+
+# 3. Enroll from camera (SPACE captures a sample, q quits)
 python main.py enroll --name "Ayush" --camera
 
-# 3. Start live recognition (press q or Ctrl+C to stop)
+# 4. Start live recognition (press q or Ctrl+C to stop)
 python main.py start
 ```
 
