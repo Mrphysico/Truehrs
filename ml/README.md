@@ -11,7 +11,8 @@ ml/
 ├── storage.py         # FaceStore interface + JSONFaceStore (data/faces.json)
 ├── tracker.py         # Consecutive-frame confirmation and cooldown tracker
 ├── main.py            # CLI entrypoint (enroll, start)
-├── requirements.txt   # opencv-python, numpy
+├── api.py             # FastAPI HTTP wrapper (/health, /faces, /enroll, /recognize)
+├── requirements.txt   # opencv-python, numpy, fastapi, uvicorn, python-multipart
 ├── .gitignore         # Ignores venv, caches, ONNX models, data/faces.json
 ├── models/            # Downloaded OpenCV Zoo ONNX models go here
 └── data/              # Auto-created; stores faces.json
@@ -83,10 +84,26 @@ python main.py start --threshold 0.363 --frames 5 --cooldown 10 --camera-index 0
 python main.py enroll --name "Ayush" --image photo2.jpg --db data/faces.json
 ```
 
+## HTTP API (FastAPI)
+
+Start the server from inside `ml/`:
+
+```powershell
+uvicorn api:app --reload --port 8000
+```
+
+Interactive docs (Swagger UI): `http://localhost:8000/docs`
+
+### Endpoints
+- `GET /health` — model load status, DB counts, default threshold
+- `GET /faces` — enrolled identities and sample counts
+- `POST /enroll` — `multipart/form-data` with `name` and `image` (must contain 1 face)
+- `POST /recognize` — `multipart/form-data` with `image` (optional query params: `threshold`, `min_face_size`, `min_sharpness`, `focal_length`)
+
 ## Future Backend / Database Migration
 
-- **HTTP API**: Wrap `FaceRecognizer` (`recognizer.py`) and `FaceStore` (`storage.py`) directly in FastAPI/Flask without touching detection or matching logic.
-- **PostgreSQL**: Implement a new `PostgresFaceStore(FaceStore)` subclass in `storage.py` (for example using `pgvector`) and pass it to the service/CLI.
+- **Node backend**: Call the FastAPI endpoints directly from Node (or handle attendance logging in Node when `is_match` is `true`).
+- **PostgreSQL**: Implement a new `PostgresFaceStore(FaceStore)` subclass in `storage.py` (for example using `pgvector`) and pass it into `create_app(store=...)`.
 
 ## Test Checklist
 

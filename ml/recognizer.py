@@ -232,12 +232,15 @@ class FaceRecognizer:
         self,
         embedding: np.ndarray,
         gallery: Mapping[str, Sequence[np.ndarray]],
+        threshold: float | None = None,
     ) -> MatchResult:
         """Match an embedding against stored embeddings per person.
 
         Uses the maximum cosine similarity across all samples for each name.
-        Returns UNKNOWN_LABEL when the best score is below cosine_threshold.
+        Returns UNKNOWN_LABEL when the best score is below `threshold`
+        (defaults to `self.cosine_threshold`).
         """
+        active_threshold = self.cosine_threshold if threshold is None else float(threshold)
         best_name = UNKNOWN_LABEL
         best_score = -1.0
 
@@ -248,7 +251,7 @@ class FaceRecognizer:
                     best_score = score
                     best_name = name
 
-        if best_score >= self.cosine_threshold and best_name != UNKNOWN_LABEL:
+        if best_score >= active_threshold and best_name != UNKNOWN_LABEL:
             return MatchResult(name=best_name, score=best_score, is_match=True)
 
         safe_score = 0.0 if best_score < -0.5 else best_score
