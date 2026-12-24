@@ -6,6 +6,7 @@ automatically reconnects if the stream drops.
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from typing import Union
@@ -48,17 +49,25 @@ class LatestFrameCamera:
         self._opened_once = threading.Event()
 
     def _open_capture(self) -> cv2.VideoCapture | None:
+        if isinstance(self.source, int):
+            # On Windows, DirectShow (CAP_DSHOW) is faster and avoids MSMF hangs
+            backends = [cv2.CAP_DSHOW, cv2.CAP_ANY] if os.name == "nt" else [cv2.CAP_ANY]
+            for backend in backends:
+                cap = cv2.VideoCapture(self.source, backend)
+                if cap.isOpened():
+                    if self.width > 0:
+                        cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
+                    if self.height > 0:
+                        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
+                    return cap
+                cap.release()
+            return None
+
         cap = cv2.VideoCapture(self.source)
         if not cap.isOpened():
             cap.release()
             return None
-        # Minimize internal buffer where supported (especially helpful for RTSP)
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-        if isinstance(self.source, int):
-            if self.width > 0:
-                cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
-            if self.height > 0:
-                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
         return cap
 
     def start(self, wait_timeout: float = 5.0) -> bool:

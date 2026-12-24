@@ -27,6 +27,7 @@ from recognizer import (
     NoFaceDetectedError,
 )
 from storage import JSONFaceStore, StorageError
+from tracker import FaceTracker
 
 SUPPORTED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -208,9 +209,16 @@ def start_live(
         camera.stop()
         return 1
 
+    tracker = FaceTracker(
+        confirm_frames=cfg.confirm_frames,
+        iou_threshold=cfg.track_iou_threshold,
+        max_missed_frames=cfg.track_max_missed_frames,
+        duplicate_cooldown_seconds=cfg.duplicate_cooldown_seconds,
+    )
     print(
         f"Loaded {len(gallery)} identity(ies). Source='{cfg.camera_source}', "
         f"threshold={cfg.cosine_threshold:.3f}, margin={cfg.min_score_margin:.2f}, "
+        f"confirm={cfg.confirm_frames} frames, cooldown={cfg.duplicate_cooldown_seconds:.1f}s, "
         f"min_face={cfg.min_face_size}px, min_sharpness={cfg.min_sharpness:.1f}, "
         f"max_yaw={cfg.max_yaw_ratio:.2f}. Press 'q' or Ctrl+C to stop."
     )
@@ -225,9 +233,11 @@ def start_live(
 
             faces = recognizer.detect(frame)
             frame_w = frame.shape[1]
-            timestamp = datetime.now().strftime("%H:%M:%S")
+            local_time = datetime.now().strftime("%H:%M:%S")
 
-            for face in faces:
+            assignments = tracker.update([face.bbox for face in faces])
+            for det_idx, track in assignments:
+                face = faces[det_idx]
                 distance_m = recognizer.estimate_distance_meters(
                     face.bbox,
                     frame_width=frame_w,
@@ -235,6 +245,13 @@ def start_live(
                     hfov_deg=cfg.default_hfov_deg,
                 )
                 dist_text = f" ~{distance_m:.1f}m" if distance_m is not None else ""
+
+                # Already confirmed on this track — skip re-embedding and never emit twice
+                if track.emitted:
+                    if show_preview:
+                        label = f"#{track.track_id} {track.confirmed_user} ({track.confirmed_score:.2f}){dist_text}"
+                        _draw_box(frame, face.bbox, label, (0, 200, 0))
+                    continue
 
                 quality = recognizer.check_quality(
                     frame,
@@ -245,19 +262,42 @@ def start_live(
                 )
                 if not quality.ok:
                     if show_preview:
-                        _draw_box(frame, face.bbox, f"{quality.reason}{dist_text}", (0, 200, 255))
+                        _draw_box(frame, face.bbox, f"#{track.track_id} {quality.reason}{dist_text}", (0, 200, 255))
                     continue
 
                 embedding = recognizer.extract_embedding(frame, face)
                 match = recognizer.match(embedding, gallery)
+                event = tracker.record_match(
+                    track=track,
+                    user_id=match.name,
+                    score=match.score,
+                    is_match=match.is_match,
+                )
 
-                print(f"[{timestamp}] Detected: {match.name} ({match.score:.3f})", flush=True)
+                if event is not None:
+                    print(
+                        f"[{local_time}] Detected: {event.user_id} ({event.score:.3f}) "
+                        f"[track #{track.track_id}, eventId={event.event_id[:8]}]",
+                        flush=True,
+                    )
+
                 if show_preview:
-                    color = (0, 200, 0) if match.is_match else (0, 0, 255)
-                    _draw_box(frame, face.bbox, f"{match.name} ({match.score:.2f}){dist_text}", color)
+                    if track.emitted and track.confirmed_user:
+                        color = (0, 200, 0)
+                        label = f"#{track.track_id} {track.confirmed_user} ({track.confirmed_score:.2f}){dist_text}"
+                    elif match.is_match:
+                        color = (0, 200, 120)
+                        label = (
+                            f"#{track.track_id} {match.name} "
+                            f"({len(track.votes)}/{cfg.confirm_frames}){dist_text}"
+                        )
+                    else:
+                        color = (0, 0, 255)
+                        label = f"#{track.track_id} Unknown ({match.score:.2f}){dist_text}"
+                    _draw_box(frame, face.bbox, label, color)
 
             if show_preview:
-                cv2.imshow("Truehrs Worker - Phase 1 (q to quit)", frame)
+                cv2.imshow("Truehrs Worker - Phase 2 (q to quit)", frame)
                 if (cv2.waitKey(1) & 0xFF) == ord("q"):
                     break
     except KeyboardInterrupt:
@@ -289,6 +329,8 @@ def build_parser() -> argparse.ArgumentParser:
     start.add_argument("--min-face-size", type=int, help="Minimum face width/height in px.")
     start.add_argument("--min-sharpness", type=float, help="Minimum Laplacian sharpness.")
     start.add_argument("--max-yaw", type=float, help="Maximum nose-offset yaw ratio.")
+    start.add_argument("--confirm-frames", type=int, help="Agreeing good frames required per track.")
+    start.add_argument("--cooldown", type=float, help="Duplicate cooldown seconds per identity.")
     start.add_argument("--no-preview", action="store_true", help="Disable OpenCV preview window.")
     start.add_argument("--db", type=Path, help="Path to local faces.json override.")
     return parser
@@ -314,6 +356,10 @@ def main(argv: list[str] | None = None) -> int:
             cfg.min_sharpness = args.min_sharpness
         if args.max_yaw is not None:
             cfg.max_yaw_ratio = args.max_yaw
+        if args.confirm_frames is not None:
+            cfg.confirm_frames = args.confirm_frames
+        if args.cooldown is not None:
+            cfg.duplicate_cooldown_seconds = args.cooldown
 
     if args.command == "enroll" and args.folder is None:
         if not args.name or not args.name.strip():

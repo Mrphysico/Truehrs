@@ -80,6 +80,18 @@ class WorkerConfig(BaseModel):
     average_face_width_m: float = 0.145
     default_hfov_deg: float = 65.0
 
+    # Tracking, confirmation, and duplicate prevention (Phase 2)
+    confirm_frames: int = Field(default_factory=lambda: int(os.getenv("CONFIRM_FRAMES", "3")))
+    track_iou_threshold: float = Field(
+        default_factory=lambda: float(os.getenv("TRACK_IOU_THRESHOLD", "0.25"))
+    )
+    track_max_missed_frames: int = Field(
+        default_factory=lambda: int(os.getenv("TRACK_MAX_MISSED_FRAMES", "12"))
+    )
+    duplicate_cooldown_seconds: float = Field(
+        default_factory=lambda: float(os.getenv("DUPLICATE_COOLDOWN_SECONDS", "10.0"))
+    )
+
     # Local FastAPI protection
     worker_api_key: str = Field(default_factory=lambda: os.getenv("WORKER_API_KEY", "dev-worker-key"))
     show_preview: bool = Field(default_factory=lambda: _env_bool("SHOW_PREVIEW", True))
