@@ -92,6 +92,18 @@ class WorkerConfig(BaseModel):
         default_factory=lambda: float(os.getenv("DUPLICATE_COOLDOWN_SECONDS", "10.0"))
     )
 
+    # Node API integration & offline queue (Phase 4)
+    node_api_url: str = Field(default_factory=lambda: os.getenv("NODE_API_URL", "").rstrip("/"))
+    device_api_key: str = Field(default_factory=lambda: os.getenv("DEVICE_API_KEY", ""))
+    embeddings_sync_seconds: float = Field(
+        default_factory=lambda: float(os.getenv("EMBEDDINGS_SYNC_SECONDS", "60.0"))
+    )
+    events_db_path: Path = Field(
+        default_factory=lambda: Path(
+            os.getenv("EVENTS_DB_PATH", str(BASE_DIR / "data" / "events.db"))
+        )
+    )
+
     # Local FastAPI protection
     worker_api_key: str = Field(default_factory=lambda: os.getenv("WORKER_API_KEY", "dev-worker-key"))
     show_preview: bool = Field(default_factory=lambda: _env_bool("SHOW_PREVIEW", True))

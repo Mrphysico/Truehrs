@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  MEMBER
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  EXCUSED
+}
+
+enum AttendanceMethod {
+  FACE
+  MANUAL
+}
+
+enum EventResult {
+  MARKED_PRESENT
+  MARKED_LATE
+  DUPLICATE_IGNORED
+  NO_ACTIVE_SESSION
+  USER_INACTIVE
+  USER_NOT_FOUND
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  employeeCode String    @unique
+  passwordHash String?
+  role         Role      @default(MEMBER)
+  consentAt    DateTime?
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  faceEmbeddings  FaceEmbedding[]
+  attendances     Attendance[]
+  attendanceEvents AttendanceEvent[]
+  refreshTokens   RefreshToken[]
+}
+
+model FaceEmbedding {
+  id        String   @id @default(cuid())
+  userId    String
+  vector    Float[]
+  model     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  title     String
+  startsAt  DateTime
+  lateAfter DateTime
+  endsAt    DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attendances Attendance[]
+
+  @@index([startsAt, endsAt])
+}
+
+model Attendance {
+  id        String           @id @default(cuid())
+  userId    String
+  sessionId String
+  status    AttendanceStatus
+  method    AttendanceMethod
+  score     Float?
+  markedAt  DateTime         @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sessionId])
+  @@index([sessionId])
+}
+
+model AttendanceEvent {
+  id        String      @id @default(cuid())
+  eventId   String      @unique
+  userId    String?
+  score     Float
+  seenAt    DateTime
+  result    EventResult
+  createdAt DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([seenAt])
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

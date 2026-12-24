@@ -15,7 +15,21 @@ Monorepo layout:
 4. **Integration**: worker SQLite retry queue, 60s embedding sync, `enroll --user <id>`, sessions & attendance.
 5. **Production**: reports, CSV export, tests, Render deployment.
 
-## Quick Start (Phase 1 — Worker)
+## Quick Start (Phase 3 — Node API)
+
+```powershell
+cd server
+copy .env.example .env
+# Set DATABASE_URL to your PostgreSQL instance, then:
+npm install
+npx prisma migrate deploy
+npm run prisma:seed
+npm run dev
+```
+
+Health check: `http://localhost:4000/api/health`.
+
+## Quick Start (Phase 1–2 — Worker)
 
 ```powershell
 cd worker
