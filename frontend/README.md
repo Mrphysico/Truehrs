@@ -1,0 +1,34 @@
+# Truehrs HR frontend
+
+Standalone React JS and Vite project. Backend contracts follow [HR](https://github.com/Mrphysico/Truehrs/blob/main/server/src/routes/hr.ts), [users](https://github.com/Mrphysico/Truehrs/blob/main/server/src/routes/users.ts) and [authentication](https://github.com/Mrphysico/Truehrs/blob/main/server/src/routes/auth.ts).
+
+## Run
+
+Use Node 22.12+ and run `npm ci` followed by `npm run dev`. Open the printed address with `/login` to sign in. The development proxy forwards `/api/` requests to localhost port 4000. The server must include the updated HR routes.
+
+- To start directly at sign-in during development, copy .env.example to .env.local.
+- For a separate API host set VITE_API_BASE_URL to its full URL including /api and restart or rebuild. Allow the frontend origin in the API's CORS configuration. Keep credentials out of environment variables exposed to the browser.
+- Without this variable the development home page shows the original offline demo. Settings → Connect API opens sign-in. The demo keeps fictional records in localStorage and never uploads them. Demo portraits come from [Random User](https://randomuser.me/photos).
+- Run `npm run build` for the production dist folder. Production opens sign-in. Serve the assets with an index.html fallback for /login and route /api to the server unless a separate API URL is configured.
+
+## Connected workspace
+
+Login and rotating tokens use sessionStorage. Admins can add and edit people and manage companies, plants, sections, departments, designations and contractors. Managers get read-only access. Members see their own history.
+
+Overview shows workforce and active master counts. Card sparklines are decorative. List requests read all pages in batches of 100 for local sorting, filtering and CSV export. Employee IDs displayed in the table are employee codes. Requests use database IDs.
+
+Use an employee profile for transfers, promotions, exits, reactivation or chronological history. Organization selectors follow company → plant → section → department. Dates entered in forms are sent at midnight UTC. An empty event date uses the server time. The server applies changes immediately even if an event date is in the future. Deleting a parent organization record also deletes its child units.
+
+## Tests
+
+Run `npm test` with Edge installed on Windows or Playwright Chromium elsewhere. The browser tests intercept requests using response fixtures and never require live credentials.
+
+[Desktop demo](preview.png) · [Mobile demo](mobile.png)
+
+## This Windows workstation
+
+Run `./start-local.ps1` from PowerShell to start missing services. The local PostgreSQL 19 cluster in %LOCALAPPDATA%/Truehrs-dev/data listens on 127.0.0.1 port 55432. The sibling server checkout provides the compiled Express app on 127.0.0.1 port 4000. The frontend at http://localhost:5173 uses .env.local and proxies /api/ to that app. Local sign-in details are in %LOCALAPPDATA%/Truehrs-dev/login.txt. Keep that file and server/.env private.
+
+The database already has 128 fictional workforce records plus the seeded admin. The initial import script seed-local.mjs is only for a fresh local database containing the admin alone.
+
+Run `node --env-file=../server/.env verify-local.mjs` from this folder to check the running stack with Edge. This separate integration check sends actual writes to the local database, uses uniquely named temporary records, removes them and compares the overview before and after. See [local results](local-results.md). Do not point the development proxy at a shared or production server when running this test.

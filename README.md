@@ -5,6 +5,7 @@ camera -> Python worker (local PC) -> Node API (Render) -> PostgreSQL
 ```
 
 Monorepo layout:
+- [frontend/](frontend/README.md) — React HR dashboard, employee lifecycle and organization management.
 - `worker/` — Local Python 3.11+ worker (YuNet + SFace, FastAPI `/health` & `/face/embed`, CLI)
 - `server/` — Node 22+ Express + TypeScript + Prisma + PostgreSQL API *(Phase 3+)*
 
