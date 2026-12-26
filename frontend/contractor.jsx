@@ -24,7 +24,6 @@ import {
 import { api, contractorApi } from "./api";
 import { Account, Feedback, Submit, useRemote } from "./hr";
 import { Modal } from "./modal";
-import { Approvals } from "./approvals";
 import {
   Header,
   Grid,
@@ -187,15 +186,6 @@ export function ContractorPortal({ user, back }) {
               </button>
             </React.Fragment>
           ))}
-          {!reviewer && (
-            <button
-              className={tab === "Corrections" ? "chosen" : ""}
-              onClick={() => open("Corrections")}
-            >
-              <ClipboardCheck />
-              Corrections
-            </button>
-          )}
         </nav>
         <footer>
           <button className="account" onClick={() => show(true)}>
@@ -228,33 +218,29 @@ export function ContractorPortal({ user, back }) {
           {reviewer && choices.data && !id && (
             <p>Create a contractor in HR to open this workspace.</p>
           )}
-          {tab === "Corrections" ? (
-            <Approvals user={user} />
-          ) : (
-            (!reviewer || id) && (
-              <Scope
-                key={id}
-                {...{ id, tab, open, reviewer }}
-                picker={
-                  reviewer && (
-                    <select
-                      aria-label="Contractor"
-                      value={id}
-                      onChange={(e) => {
-                        choose(e.target.value);
-                        go("Overview");
-                      }}
-                    >
-                      {choices.data.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} · {c.code}
-                        </option>
-                      ))}
-                    </select>
-                  )
-                }
-              />
-            )
+          {(!reviewer || id) && (
+            <Scope
+              key={id}
+              {...{ id, tab, open, reviewer }}
+              picker={
+                reviewer && (
+                  <select
+                    aria-label="Contractor"
+                    value={id}
+                    onChange={(e) => {
+                      choose(e.target.value);
+                      go("Overview");
+                    }}
+                  >
+                    {choices.data.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} · {c.code}
+                      </option>
+                    ))}
+                  </select>
+                )
+              }
+            />
           )}
         </article>
       </main>

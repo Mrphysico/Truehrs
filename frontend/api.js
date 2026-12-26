@@ -230,26 +230,3 @@ export function contractorApi(contractorId) {
     csv: (bill) => get("bills/" + id(bill) + "/export.csv"),
   };
 }
-
-export const approvalsApi = {
-  sessions: (signal) => pages("/sessions", {}, signal),
-  inbox: (signal) => request("/approvals/inbox", "GET", undefined, signal),
-  list: (area, filters, signal) =>
-    request(
-      "/approvals/" + area + "?" + query(filters),
-      "GET",
-      undefined,
-      signal,
-    ),
-  submit: (body) => request("/approvals/corrections", "POST", body),
-  review: (id, body) =>
-    request(
-      "/approvals/corrections/" + encodeURIComponent(id) + "/review",
-      "PATCH",
-      body,
-    ),
-  create: (body) => request("/approvals/flags", "POST", body),
-  update: (id, body) =>
-    request("/approvals/flags/" + encodeURIComponent(id), "PATCH", body),
-  scan: () => request("/approvals/flags/scan", "POST", {}),
-};
