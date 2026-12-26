@@ -13,6 +13,14 @@ if (!(Get-NetTCPConnection -LocalPort 4000 -State Listen -ErrorAction SilentlyCo
 if (!(Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue)) {
   Start-Process node -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -ArgumentList 'node_modules/vite/bin/vite.js --port 5173 --strictPort'
 }
-Start-Sleep -Seconds 2
-Invoke-RestMethod http://localhost:5173/api/health
+for ($attempt = 1; $attempt -le 12; $attempt++) {
+  try {
+    $health = Invoke-RestMethod http://localhost:5173/api/health -TimeoutSec 3
+    if ($health.status -eq 'ok') { break }
+  } catch {
+    if ($attempt -eq 12) { throw }
+  }
+  Start-Sleep -Seconds 1
+}
+if ($health.status -ne 'ok') { throw 'Truehrs API failed the startup health check' }
 Write-Output 'Open http://localhost:5173/'

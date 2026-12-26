@@ -38,3 +38,14 @@ Run `node --env-file=../server/.env verify-local.mjs` from this folder to check 
 In connected mode, open Master list to filter the roster, select an employee for details, or download all matching records. Admins can set monthly amounts under Salary structures. Payroll lists periods and lets you open a month and select an employee for the full payslip. Managers can view and export the roster and payroll. Only admins can set salaries, generate drafts, approve or mark paid. Marking paid records a status and does not send money.
 
 After updating the server, run `npm run prisma:deploy` and `npm run build` in the server folder and restart the API. For the local integration check run `node --env-file=../server/.env verify-payroll.mjs`. This test requires the local database, running services, seeded data and an unused November 2099. It creates and removes two test accounts and a temporary run. See [payroll results](payroll-results.md).
+
+## Contractor portal
+
+Contractor logins open the portal directly. HR admins and managers can select **Contractor portal** in the sidebar, then choose a contractor. Use the account icon to sign out.
+
+- Workers and Wage rates cover registration, deployment, activation, daily pay and overtime rates. HR uses the full organization tree. Contractor accounts can reuse their own workers' existing assignments because the HR directory endpoints require HR permissions. HR can provide an initial assignment.
+- Shift rosters support worker and date filters. Saving the same worker and date replaces that shift.
+- Contractors submit leave requests and monthly bills. Admins and managers review them. Rejected bills can be revised and resubmitted. Recording payment does not initiate a funds transfer.
+- The current server computes bill wages using present, late and excused attendance records multiplied by the current daily rate. Overtime is stored separately. The API does not expose attendance approval, supporting documents or an immutable submission history. The frontend separates submission and review roles. The server does not record creator IDs for these requests, so it cannot independently enforce different creators and reviewers for all API clients.
+
+With a local server and the contractor migration applied, run `node --env-file=../server/.env verify-contractor.mjs` to exercise the [17 contractor operations](contractor-results.md). This writes temporary records and requires seeded organization data, localhost services and Edge. Use only the local test database.

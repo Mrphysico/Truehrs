@@ -160,6 +160,10 @@ function Badge({ value }) {
           ACTIVE: "s0",
           EXITED: "s2",
           DRAFT: "s1",
+          PENDING: "s1",
+          REJECTED: "rejected",
+          SUBMITTED: "approved",
+          INACTIVE: "s2",
           APPROVED: "approved",
           PAID: "s0",
         }[value]
@@ -220,7 +224,7 @@ export function MasterList({ org }) {
     .flatMap((x) => x.departments);
   const choices = {
     employmentType: options(["EMPLOYEE", "CONTRACT_WORKER"]),
-    role: options(["ADMIN", "MANAGER", "MEMBER"]),
+    role: options(["ADMIN", "MANAGER", "CONTRACTOR", "MEMBER"]),
     active: [
       { id: "true", name: "Active" },
       { id: "false", name: "Exited" },
@@ -830,3 +834,18 @@ export function Payroll({ admin }) {
     </div>
   );
 }
+export {
+  Header,
+  Grid,
+  Person,
+  SearchBox,
+  Details,
+  Export,
+  Badge,
+  pretty,
+  period,
+  monthName,
+  money,
+  date,
+  matches,
+};

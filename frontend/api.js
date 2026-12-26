@@ -191,3 +191,42 @@ export function employee(u) {
     manager: "",
   };
 }
+
+// Contractor accounts inherit their scope from the JWT. HR must choose a contractor.
+export function contractorApi(contractorId) {
+  const scope = contractorId ? { contractorId } : {};
+  const url = (path, filters = {}) => {
+    const qs = query({ ...filters, ...scope }).toString();
+    return "/contractor/" + path + (qs ? "?" + qs : "");
+  };
+  const get = (path, signal, filters) =>
+    request(url(path, filters), "GET", undefined, signal);
+  const write = (path, method, body) => request(url(path), method, body);
+  const id = encodeURIComponent;
+  return {
+    overview: (s) => get("overview", s),
+    workers: (s, search = "") =>
+      pages(
+        "/contractor/workers",
+        { ...scope, ...(search ? { search } : {}) },
+        s,
+      ),
+    create: (body) => write("workers", "POST", body),
+    update: (worker, body) => write("workers/" + id(worker), "PATCH", body),
+    rosters: (s, filters) => get("rosters", s, filters),
+    roster: (body) => write("rosters", "POST", body),
+    remove: (entry) => write("rosters/" + id(entry), "DELETE"),
+    leaves: (s, status) => get("leaves", s, { status }),
+    leave: (body) => write("leaves", "POST", body),
+    reviewLeave: (leave, body) =>
+      write("leaves/" + id(leave) + "/review", "PATCH", body),
+    wage: (worker, body) => write("wages/" + id(worker), "PUT", body),
+    generate: (body) => write("bills/generate", "POST", body),
+    bills: (s) => get("bills", s),
+    bill: (bill, s) => get("bills/" + id(bill), s),
+    submit: (bill) => write("bills/" + id(bill) + "/submit", "POST", {}),
+    reviewBill: (bill, body) =>
+      write("bills/" + id(bill) + "/review", "PATCH", body),
+    csv: (bill) => get("bills/" + id(bill) + "/export.csv"),
+  };
+}

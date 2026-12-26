@@ -1,0 +1,143 @@
+.contractor .profileBtn {
+  margin-left: auto;
+}
+.contractor .account svg {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  color: var(--brand);
+}
+.scopeBar,
+.contractor .toolbar,
+.contractor .queue,
+.contractor .capacity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.scopeBar {
+  margin-bottom: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.scopeBar button {
+  margin-left: auto;
+}
+.scopeBar select,
+.contractor .toolbar select,
+.contractor .toolbar input:not([type="search"]),
+.contractor textarea {
+  font: inherit;
+  background: white;
+  color: #263344;
+  border: 1px solid #dce1e7;
+  border-radius: 8px;
+  padding: 9px 12px;
+  max-width: 100%;
+}
+.scopeBar select {
+  min-width: 0;
+  max-width: 62%;
+}
+.contractor .toolbar {
+  flex-wrap: wrap;
+}
+.contractor .toolbar label:not(.search) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.contractor .toolbar select {
+  max-width: 210px;
+}
+.contractor textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  margin-top: 8px;
+}
+.contractor .wide {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.contractor .metric > svg {
+  position: absolute;
+  right: 18px;
+  bottom: 24px;
+  color: var(--muted);
+}
+.overviewPair {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 18px;
+}
+.overviewPair section {
+  padding: 24px;
+}
+.contractor .capacity {
+  justify-content: space-between;
+  font-size: 13px;
+  margin: 24px 0 6px;
+}
+.contractor progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--brand);
+}
+.contractor .queue {
+  width: 100%;
+  padding: 23px 0;
+  border-bottom: 1px solid var(--line);
+}
+.queue b {
+  margin-left: auto;
+  font-size: 18px;
+}
+.overviewPair .back {
+  margin: 24px 0 0;
+}
+.contractor .rejected {
+  background: #fff0ed;
+  color: #b43227;
+}
+.contractor .rejected:before {
+  background: #cb503e;
+}
+.contractor .note {
+  white-space: normal;
+  min-width: 150px;
+  max-width: 300px;
+  overflow-wrap: anywhere;
+  padding: 10px 0;
+}
+.contractor .billItems {
+  margin-top: 18px;
+}
+.contractor .heading + p,
+.contractor .payTotals ~ p {
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+}
+.contractor .pay .warning {
+  margin: 16px 0;
+}
+.contractor .scopeBar > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .overviewPair {
+    grid-template-columns: 1fr;
+  }
+  .overviewPair section {
+    padding: 18px;
+  }
+  .scopeBar {
+    gap: 6px;
+  }
+  .contractor .metric > svg {
+    right: 10px;
+    bottom: 15px;
+  }
+}

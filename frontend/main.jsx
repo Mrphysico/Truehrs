@@ -59,6 +59,7 @@ import {
 } from "./hr";
 import { Modal } from "./modal";
 import { MasterList, Salaries, Payroll } from "./payroll";
+import { ContractorPortal } from "./contractor";
 import { ClipboardList, Wallet, ReceiptText } from "lucide-react";
 const livePages = {
   Overview: LayoutDashboard,
@@ -151,7 +152,7 @@ function Metric({ icon: Icon, label, count, i, onClick }) {
     </button>
   );
 }
-function App({ user, connect }) {
+function App({ user, connect, portal }) {
   const live = !!user,
     admin = !live || user.role === "ADMIN";
   const [rev, refresh] = useState(0);
@@ -403,6 +404,12 @@ function App({ user, connect }) {
                 <Icon />
                 {name}
               </button>
+              {live && name === "Contractors" && (
+                <button onClick={portal}>
+                  <HardHat />
+                  Contractor portal
+                </button>
+              )}
             </React.Fragment>
           ))}
           {live && (
@@ -1125,11 +1132,16 @@ function App({ user, connect }) {
 }
 function Root() {
   const [user, set] = useState(() => session()?.user);
+  const [portalUser, setPortalUser] = useState(null);
   const [connecting, connect] = useState(
     liveDefault || !!user || location.pathname === "/login",
   );
   useEffect(() => {
-    const update = () => set(session()?.user);
+    const update = () => {
+      const current = session()?.user;
+      set(current);
+      if (!current) setPortalUser(null);
+    };
     window.addEventListener("truehrs-session", update);
     return () => window.removeEventListener("truehrs-session", update);
   }, []);
@@ -1143,8 +1155,21 @@ function Root() {
         <Workflow p={{ uid: user.id }} mode="History" />
       </section>
     );
+  if (user && (user.role === "CONTRACTOR" || portalUser === user.id))
+    return (
+      <ContractorPortal
+        key={user.id}
+        user={user}
+        back={() => setPortalUser(null)}
+      />
+    );
   return (
-    <App key={user?.id || "demo"} user={user} connect={() => connect(true)} />
+    <App
+      key={user?.id || "demo"}
+      user={user}
+      connect={() => connect(true)}
+      portal={() => setPortalUser(user.id)}
+    />
   );
 }
 createRoot(document.getElementById("root")).render(<Root />);
