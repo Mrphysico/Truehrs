@@ -30,6 +30,10 @@ export function errorHandler(
   }
 
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === "P2034") {
+      res.status(409).json({ error: "Concurrent change. Refresh and try again." });
+      return;
+    }
     if (err.code === "P2002") {
       res.status(409).json({ error: "A record with this unique value already exists." });
       return;

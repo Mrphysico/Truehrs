@@ -190,6 +190,11 @@ model User {
   designation Designation? @relation(fields: [designationId], references: [id], onDelete: SetNull)
   contractor  Contractor?  @relation(fields: [contractorId], references: [id], onDelete: SetNull)
 
+  corrections AttendanceCorrection[] @relation("Subject")
+  requests AttendanceCorrection[] @relation("Requester")
+  reviews AttendanceCorrection[] @relation("Reviewer")
+  ownedFlags ExceptionFlag[]
+  auditLogs AuditLog[]
   faceEmbeddings    FaceEmbedding[]
   attendances       Attendance[]
   attendanceEvents  AttendanceEvent[]
@@ -405,6 +410,8 @@ model Session {
 
   attendances Attendance[]
 
+  corrections AttendanceCorrection[]
+
   @@index([startsAt, endsAt])
 }
 
@@ -450,4 +457,87 @@ model RefreshToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+enum CorrectionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum FlagStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  DISMISSED
+}
+
+enum FlagCategory {
+  CONTRACT_EXPIRY
+  MANPOWER_VARIANCE
+  LEAVE_CONFLICT
+  OTHER
+}
+
+enum FlagSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model AttendanceCorrection {
+  id              String @id @default(cuid())
+  userId          String
+  sessionId       String
+  requestedById   String
+  requestedStatus AttendanceStatus
+  reason          String
+  status          CorrectionStatus @default(PENDING)
+  createdAt       DateTime @default(now())
+  reviewedById    String?
+  reviewedAt      DateTime?
+  reviewNote      String?
+
+  user        User @relation("Subject", fields: [userId], references: [id], onDelete: Restrict)
+  requestedBy User @relation("Requester", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy  User? @relation("Reviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  session     Session @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+model ExceptionFlag {
+  id             String @id @default(cuid())
+  title          String
+  description    String
+  category       FlagCategory
+  severity       FlagSeverity @default(MEDIUM)
+  status         FlagStatus @default(OPEN)
+  ownerId        String?
+  owner          User? @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  dueAt          DateTime?
+  resolutionNote String?
+  scanKey        String? @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model AuditLog {
+  id         String @id @default(cuid())
+  actorId    String?
+  actor      User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  entityType String
+  entityId   String
+  action     String
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
 }

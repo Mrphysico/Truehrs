@@ -4,6 +4,7 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { approvalsRouter } from "./routes/approvals";
 import { authRouter } from "./routes/auth";
 import { attendanceRouter } from "./routes/attendance";
 import { contractorRouter } from "./routes/contractor";
@@ -39,6 +40,7 @@ export function createApp() {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
   });
 
+  app.use("/api/approvals", approvalsRouter);
   app.use("/api/auth", authRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/sessions", sessionsRouter);
