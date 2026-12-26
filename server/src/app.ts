@@ -8,6 +8,7 @@ import { authRouter } from "./routes/auth";
 import { attendanceRouter } from "./routes/attendance";
 import { deviceRouter } from "./routes/device";
 import { hrRouter } from "./routes/hr";
+import { payrollRouter } from "./routes/payroll";
 import { reportsRouter } from "./routes/reports";
 import { sessionsRouter } from "./routes/sessions";
 import { usersRouter } from "./routes/users";
@@ -44,6 +45,7 @@ export function createApp() {
   app.use("/api/device", deviceRouter);
   app.use("/api/reports", reportsRouter);
   app.use("/api/hr", hrRouter);
+  app.use("/api/hr", payrollRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

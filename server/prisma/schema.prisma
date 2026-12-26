@@ -47,6 +47,12 @@ enum EmploymentEventType {
   REACTIVATED
 }
 
+enum PayrollRunStatus {
+  DRAFT
+  APPROVED
+  PAID
+}
+
 model Company {
   id        String   @id @default(cuid())
   name      String
@@ -171,6 +177,8 @@ model User {
   attendanceEvents  AttendanceEvent[]
   refreshTokens     RefreshToken[]
   employmentHistory EmploymentHistory[]
+  salaryStructure   SalaryStructure?
+  payslips          Payslip[]
 
   @@index([plantId])
   @@index([sectionId])
@@ -197,6 +205,66 @@ model EmploymentHistory {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, effectiveAt])
+}
+
+model SalaryStructure {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  basic         Float    @default(0)
+  hra           Float    @default(0)
+  allowances    Float    @default(0)
+  deductions    Float    @default(0)
+  effectiveFrom DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PayrollRun {
+  id              String           @id @default(cuid())
+  year            Int
+  month           Int
+  workingDays     Int              @default(26)
+  status          PayrollRunStatus @default(DRAFT)
+  employeeCount   Int              @default(0)
+  totalGross      Float            @default(0)
+  totalDeductions Float            @default(0)
+  totalNet        Float            @default(0)
+  runById         String?
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  payslips Payslip[]
+
+  @@unique([year, month])
+  @@index([year, month])
+}
+
+model Payslip {
+  id           String   @id @default(cuid())
+  payrollRunId String
+  userId       String
+  presentDays  Int      @default(0)
+  lateDays     Int      @default(0)
+  absentDays   Int      @default(0)
+  excusedDays  Int      @default(0)
+  payableDays  Int      @default(0)
+  basic        Float    @default(0)
+  hra          Float    @default(0)
+  allowances   Float    @default(0)
+  grossPay     Float    @default(0)
+  deductions   Float    @default(0)
+  netPay       Float    @default(0)
+  createdAt    DateTime @default(now())
+
+  payrollRun PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([payrollRunId, userId])
+  @@index([userId])
 }
 
 model FaceEmbedding {
