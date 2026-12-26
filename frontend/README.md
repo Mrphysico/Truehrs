@@ -19,7 +19,7 @@ Login and rotating tokens use sessionStorage. Admins can add and edit people and
 
 Admins and managers can open Approvals to review leave requests, contractor bills and attendance corrections, manage exception flags and filter the audit trail. Members can request a correction from their account page and contractors from Corrections in their portal. The server must enforce role and ownership checks, prevent self-review, update attendance and write audit records.
 
-The nine routes under /api/approvals use the existing JWT session. Build the server with npm run build and run npm start to apply pending Prisma migrations before startup. If starting with node dist/server.js directly, run npm run prisma:deploy first. The Prisma CLI must be installed for migration commands. Run npm run test:approvals from server with a local PostgreSQL DATABASE_URL to check all nine routes in a temporary schema.
+The nine routes under /api/approvals use the existing JWT session. Build the server with npm run build and run npm run prisma:deploy before npm start. Render already runs the migration command before starting the API. The Prisma CLI must be installed for migration commands. Run npm run test:approvals from server with a local PostgreSQL DATABASE_URL to check all nine routes in a temporary schema.
 
 Overview shows workforce and active master counts. Card sparklines are decorative. List requests read all pages in batches of 100 for local sorting, filtering and CSV export. Employee IDs displayed in the table are employee codes. Requests use database IDs.
 

@@ -234,7 +234,12 @@ approvalsRouter.patch(
           throw new AppError(400, "Resolve or dismiss the flag to record a resolution.");
         const row = await tx.exceptionFlag.update({
           where: { id: key },
-          data: { ...input, resolutionNote: closing ? input.resolutionNote : null },
+          data: {
+            ...input,
+            resolutionNote: closing ? input.resolutionNote : null,
+            resolvedById: closing ? (input.status ? req.user!.id : old.resolvedById) : null,
+            resolvedAt: closing ? (input.status ? new Date() : old.resolvedAt) : null,
+          },
         });
         await audit(tx, req.user!.id, "ExceptionFlag", key, input.status ?? "UPDATED", old, row);
         return row;

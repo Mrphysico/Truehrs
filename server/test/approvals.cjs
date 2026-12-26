@@ -118,8 +118,13 @@ test("approvals API with migrated PostgreSQL and real bearer authentication", as
     (await call("ADMIN", "flags?category=OTHER&severity=LOW&status=OPEN")).data[0].owner.name,
     "ADMIN",
   );
+  await call("MANAGER", "flags/" + flag.id, "PATCH", { status: "IN_PROGRESS" });
+  assert.equal((await call("ADMIN", "flags?status=IN_PROGRESS")).data[0].id, flag.id);
   await call("MANAGER", "flags/" + flag.id, "PATCH", { status: "RESOLVED" }, 400);
   await call("MANAGER", "flags/" + flag.id, "PATCH", { status: "RESOLVED", resolutionNote: "Verified" });
+  const resolved = await db.exceptionFlag.findUniqueOrThrow({ where: { id: flag.id } });
+  assert.equal(resolved.resolvedById, "MANAGER");
+  assert.ok(resolved.resolvedAt);
   await db.leaveRequest.update({ where: { id: leave.id }, data: { status: "APPROVED" } });
   for (const n of [3, 0]) assert.equal((await call("ADMIN", "flags/scan", "POST", {})).created, n);
   assert.equal((await call("MANAGER", "inbox")).openFlagCount, 3);

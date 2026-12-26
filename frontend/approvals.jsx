@@ -24,6 +24,9 @@ const tabs = {
 };
 const severity = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 const categories = [
+  "ATTENDANCE",
+  "DUPLICATE_IDENTITY",
+  "PAYROLL_BILL",
   "CONTRACT_EXPIRY",
   "MANPOWER_VARIANCE",
   "LEAVE_CONFLICT",

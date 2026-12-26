@@ -467,15 +467,18 @@ enum CorrectionStatus {
 
 enum FlagStatus {
   OPEN
-  IN_PROGRESS
+  IN_PROGRESS @map("IN_REVIEW")
   RESOLVED
   DISMISSED
 }
 
 enum FlagCategory {
-  CONTRACT_EXPIRY
+  ATTENDANCE
+  DUPLICATE_IDENTITY
   MANPOWER_VARIANCE
+  CONTRACT_EXPIRY
   LEAVE_CONFLICT
+  PAYROLL_BILL
   OTHER
 }
 
@@ -498,20 +501,28 @@ model AttendanceCorrection {
   reviewedById    String?
   reviewedAt      DateTime?
   reviewNote      String?
+  updatedAt       DateTime @updatedAt
 
   user        User @relation("Subject", fields: [userId], references: [id], onDelete: Restrict)
   requestedBy User @relation("Requester", fields: [requestedById], references: [id], onDelete: Restrict)
   reviewedBy  User? @relation("Reviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   session     Session @relation(fields: [sessionId], references: [id], onDelete: Restrict)
 
-  @@index([status, createdAt])
-  @@index([userId, createdAt])
+  @@index([status])
+  @@index([userId])
+  @@index([sessionId])
+  @@map("AttendanceCorrectionRequest")
 }
 
 model ExceptionFlag {
   id             String @id @default(cuid())
   title          String
-  description    String
+  description    String?
+  entityType     String?
+  entityId       String?
+  evidence       Json?
+  resolvedById   String?
+  resolvedAt     DateTime?
   category       FlagCategory
   severity       FlagSeverity @default(MEDIUM)
   status         FlagStatus @default(OPEN)
@@ -523,7 +534,8 @@ model ExceptionFlag {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  @@index([status, createdAt])
+  @@index([status, severity])
+  @@index([category, entityType, entityId])
 }
 
 model AuditLog {
@@ -533,11 +545,13 @@ model AuditLog {
   entityType String
   entityId   String
   action     String
-  before     Json?
-  after      Json?
+  actorRole  String?
+  reason     String?
+  before     Json? @map("oldValue")
+  after      Json? @map("newValue")
   createdAt  DateTime @default(now())
 
   @@index([entityType, entityId])
-  @@index([actorId, createdAt])
+  @@index([actorId])
   @@index([createdAt])
 }

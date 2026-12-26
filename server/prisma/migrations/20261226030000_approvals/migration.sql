@@ -1,3 +1,15 @@
+-- Some installations already have the separate approvals_flags_audit schema.
+-- Leave it intact for the following reconciliation migration.
+DO $approvals$
+BEGIN
+  IF to_regclass('"AttendanceCorrectionRequest"') IS NOT NULL THEN
+    IF to_regclass('"AttendanceCorrection"') IS NOT NULL
+      OR to_regclass('"ExceptionFlag"') IS NULL OR to_regclass('"AuditLog"') IS NULL THEN
+      RAISE EXCEPTION 'Unexpected approvals schema; inspect the existing tables before proceeding';
+    END IF;
+    RETURN;
+  END IF;
+
 -- CreateEnum
 CREATE TYPE "CorrectionStatus" AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
 
@@ -97,3 +109,4 @@ ALTER TABLE "ExceptionFlag" ADD CONSTRAINT "ExceptionFlag_ownerId_fkey" FOREIGN 
 
 -- AddForeignKey
 ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+END $approvals$;
