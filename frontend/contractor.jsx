@@ -450,9 +450,7 @@ function WorkerForm({ client, workers, reviewer, worker: w, done, overview }) {
         joinedAt: data.joinedAt
           ? new Date(data.joinedAt).toISOString()
           : undefined,
-        consentAt: data.consentAt
-          ? new Date(data.consentAt).toISOString()
-          : null,
+        consentAt: data.consentGranted ? new Date().toISOString() : null,
         dailyRate: data.dailyRate ? Number(data.dailyRate) : undefined,
         overtimeHourlyRate: data.overtimeHourlyRate
           ? Number(data.overtimeHourlyRate)
@@ -497,13 +495,10 @@ function WorkerForm({ client, workers, reviewer, worker: w, done, overview }) {
               optional
               value={today()}
             />
-            <Field
-              label="Consent date (if recorded)"
-              name="consentAt"
-              optional
-              type="date"
-              max={today()}
-            />
+            <label className="wide confirm">
+              <input type="checkbox" name="consentGranted" value="true" />
+              Face recognition consent received
+            </label>
             <Field label="Daily rate" name="dailyRate" type="number" optional />
             <Field
               label="Overtime per hour"
