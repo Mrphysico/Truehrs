@@ -58,9 +58,12 @@ import {
   Overview,
 } from "./hr";
 import { Modal } from "./modal";
+import { MasterList, Salaries, Payroll } from "./payroll";
+import { ClipboardList, Wallet, ReceiptText } from "lucide-react";
 const livePages = {
   Overview: LayoutDashboard,
   Employees: Users,
+  "Master list": ClipboardList,
   Departments: Building2,
   Designations: BriefcaseBusiness,
   Contractors: HardHat,
@@ -385,12 +388,12 @@ function App({ user, connect }) {
           <b>{live ? "All companies" : company}</b>
           <ChevronsUpDown />
         </button>
-        <nav>
+        <nav className={live ? "connected" : ""}>
           {Object.entries(live ? livePages : pages).map(([name, Icon], i) => (
             <React.Fragment key={name}>
-              {[0, 1, 5].includes(i) && (
+              {[0, 1, live ? 6 : 5].includes(i) && (
                 <small>
-                  {{ 0: "Main", 1: "Workforce", 5: "Organization" }[i]}
+                  {i === 0 ? "Main" : i === 1 ? "Workforce" : "Organization"}
                 </small>
               )}
               <button
@@ -402,6 +405,27 @@ function App({ user, connect }) {
               </button>
             </React.Fragment>
           ))}
+          {live && (
+            <>
+              <small>Compensation</small>
+              {admin && (
+                <button
+                  className={page === "Salary structures" ? "chosen" : ""}
+                  onClick={() => open("Salary structures")}
+                >
+                  <Wallet />
+                  Salary structures
+                </button>
+              )}
+              <button
+                className={page === "Payroll" ? "chosen" : ""}
+                onClick={() => open("Payroll")}
+              >
+                <ReceiptText />
+                Payroll
+              </button>
+            </>
+          )}
         </nav>
         <footer>
           {[
@@ -429,11 +453,13 @@ function App({ user, connect }) {
             <PanelLeft />
           </button>
           <span>
-            {page === "Org chart"
-              ? "Organization"
-              : page === "Overview"
-                ? "Main"
-                : "Workforce"}
+            {["Payroll", "Salary structures"].includes(page)
+              ? "Compensation"
+              : page === "Org chart"
+                ? "Organization"
+                : page === "Overview"
+                  ? "Main"
+                  : "Workforce"}
           </span>
           <ChevronRight />
           <b>{page}</b>
@@ -458,333 +484,356 @@ function App({ user, connect }) {
           </button>
         </header>
         <article>
-          <div className="heading">
-            <div>
-              <h1>{page}</h1>
-              <p>
-                {directory
-                  ? "Manage your employees and their information."
-                  : page === "Overview"
-                    ? "Your workforce at a glance."
-                    : page === "Org chart"
-                      ? live
-                        ? "Explore companies, plants, sections and departments."
-                        : "Explore reporting lines and employee profiles."
-                      : master
-                        ? "View " + kind + " in your organization."
-                        : "Select a group to view its employees."}
-              </p>
-            </div>
-            <div className="actions">
-              {directory && (
-                <button
-                  className="btn"
-                  disabled={!rows.length}
-                  onClick={() =>
-                    download(
-                      selected.length
-                        ? rows.filter((p) => selected.includes(p.id))
-                        : rows,
-                    )
-                  }
-                >
-                  <Download />
-                  Export{selected.length ? " (" + selected.length + ")" : ""}
-                </button>
-              )}
-              {admin && !master && (
-                <button
-                  className="btn primary"
-                  onClick={() =>
-                    profile(
-                      { joined: today(), status: "Active", type: "Full-time" },
-                      "Add employee",
-                    )
-                  }
-                >
-                  <Plus />
-                  Add employee
-                </button>
-              )}
-            </div>
-          </div>
-          {(directory || page === "Overview") && (
-            <div className="metrics">
-              {metrics.map(([label, icon, count, v], i) => (
-                <Metric
-                  key={label}
-                  {...{ label, icon, count, i }}
-                  onClick={() => open("Employees", v, !live && i === 3)}
-                />
-              ))}
-            </div>
-          )}
-          {live && directory && <Feedback state={overview} />}
-          {live && (directory || page === "Overview") && (
-            <Feedback state={directoryState} />
-          )}
-          {live && page === "Overview" && (
-            <Overview state={overview} open={open} />
-          )}
-          {page === "Overview" && <h2>Employees by department</h2>}
-          {master ? (
-            <Masters key={kind} kind={kind} admin={admin} changed={changed} />
-          ) : live && page === "Org chart" ? (
-            <Organization tree={org} />
-          ) : page === "Org chart" ? (
-            <ul className="tree">
-              {people.filter((p) => !p.manager).map(tree)}
-            </ul>
-          ) : !directory ? (
-            groupList(groups[page] || "department")
+          {live && page === "Master list" ? (
+            <MasterList org={org} />
+          ) : live && admin && page === "Salary structures" ? (
+            <Salaries people={people} directory={directoryState} />
+          ) : live && page === "Payroll" ? (
+            <Payroll admin={admin} />
           ) : (
-            <section className="panel">
-              <div className="toolbar">
-                <label className="search">
-                  <Search />
-                  <input
-                    type="search"
-                    placeholder="Search employees..."
-                    value={query}
-                    onChange={(e) => {
-                      search(e.target.value);
-                      reset();
-                    }}
-                  />
-                </label>
-                {["department", "status"].map((k) => (
-                  <label key={k} className="dropdown">
-                    {filters[k] ||
-                      (k === "department" ? "All departments" : "All statuses")}
-                    <ChevronDown />
-                    <select
-                      aria-label={columns[k]}
-                      value={filters[k]}
-                      onChange={(e) => {
-                        filter({ ...filters, [k]: e.target.value });
-                        reset();
-                      }}
-                    >
-                      <option value="">
-                        All {k === "status" ? "statuses" : "departments"}
-                      </option>
-                      {options[k].map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-                <button
-                  className="btn"
-                  onClick={() => {
-                    setPending(filters);
-                    show("Filters");
-                  }}
-                >
-                  <SlidersHorizontal />
-                  Filters
-                </button>
-                <div className="switch">
-                  {[List, LayoutGrid].map((Icon, i) => (
-                    <button
-                      key={i}
-                      aria-label={i ? "Grid view" : "List view"}
-                      aria-pressed={grid === !!i}
-                      onClick={() => view(!!i)}
-                    >
-                      <Icon />
-                    </button>
-                  ))}
+            <>
+              <div className="heading">
+                <div>
+                  <h1>{page}</h1>
+                  <p>
+                    {directory
+                      ? "Manage your employees and their information."
+                      : page === "Overview"
+                        ? "Your workforce at a glance."
+                        : page === "Org chart"
+                          ? live
+                            ? "Explore companies, plants, sections and departments."
+                            : "Explore reporting lines and employee profiles."
+                          : master
+                            ? "View " + kind + " in your organization."
+                            : "Select a group to view its employees."}
+                  </p>
                 </div>
-              </div>
-              {(activeFilters.length > 0 || recent) && (
-                <div className="chips">
-                  {activeFilters.map(([k, v]) => (
+                <div className="actions">
+                  {directory && (
                     <button
-                      key={k}
-                      onClick={() => {
-                        filter({ ...filters, [k]: "" });
-                        reset();
-                      }}
+                      className="btn"
+                      disabled={!rows.length}
+                      onClick={() =>
+                        download(
+                          selected.length
+                            ? rows.filter((p) => selected.includes(p.id))
+                            : rows,
+                        )
+                      }
                     >
-                      {v}
-                      <X />
-                    </button>
-                  ))}
-                  {recent && (
-                    <button
-                      onClick={() => {
-                        setRecent(false);
-                        reset();
-                      }}
-                    >
-                      Hired in last 30 days
-                      <X />
+                      <Download />
+                      Export
+                      {selected.length ? " (" + selected.length + ")" : ""}
                     </button>
                   )}
-                  <button onClick={() => open()}>Clear all</button>
-                </div>
-              )}
-              {live &&
-              (directoryState.loading ||
-                directoryState.error) ? null : !rows.length ? (
-                <center>
-                  <h2>No employees found</h2>
-                  <button className="btn" onClick={() => open()}>
-                    Clear search and filters
-                  </button>
-                </center>
-              ) : grid ? (
-                <div className="cards">
-                  {visible.map((p) => (
+                  {admin && !master && (
                     <button
-                      className="group"
-                      key={p.id}
-                      onClick={() => profile(p)}
+                      className="btn primary"
+                      onClick={() =>
+                        profile(
+                          {
+                            joined: today(),
+                            status: "Active",
+                            type: "Full-time",
+                          },
+                          "Add employee",
+                        )
+                      }
                     >
-                      <Avatar person={p} />
-                      <b>{p.name}</b>
-                      <span>
-                        {p.title} · {p.department}
-                      </span>
-                      <Status value={p.status} />
+                      <Plus />
+                      Add employee
                     </button>
-                  ))}
+                  )}
                 </div>
-              ) : (
-                <div className="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>
-                          <input
-                            aria-label="Select page"
-                            type="checkbox"
-                            checked={all}
-                            onChange={() =>
-                              select(
-                                all
-                                  ? selected.filter(
-                                      (id) => !visible.some((p) => p.id === id),
-                                    )
-                                  : unique([
-                                      ...selected,
-                                      ...visible.map((p) => p.id),
-                                    ]),
-                              )
-                            }
-                          />
-                        </th>
-                        {Object.keys(columns)
-                          .slice(0, 6)
-                          .map((k) => (
-                            <th key={k}>
-                              <button
-                                onClick={() => {
-                                  setSort([k, k === key ? -dir : 1]);
-                                  go(1);
-                                }}
-                              >
-                                {columns[k]}
-                                {k === key ? (
-                                  dir === 1 ? (
-                                    " ↑"
-                                  ) : (
-                                    " ↓"
-                                  )
-                                ) : (
-                                  <ArrowUpDown />
-                                )}
-                              </button>
-                            </th>
-                          ))}
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visible.map((p) => (
-                        <tr key={p.id} onClick={() => profile(p)}>
-                          <td onClick={(e) => e.stopPropagation()}>
-                            <input
-                              type="checkbox"
-                              aria-label={"Select " + p.name}
-                              checked={selected.includes(p.id)}
-                              onChange={(e) =>
-                                select(
-                                  e.target.checked
-                                    ? [...selected, p.id]
-                                    : selected.filter((id) => id !== p.id),
-                                )
-                              }
-                            />
-                          </td>
-                          <td>
-                            <button className="person">
-                              <Avatar person={p} />
-                              <div>
-                                <b>{p.name}</b>
-                                <span>{p.email}</span>
-                              </div>
-                            </button>
-                          </td>
-                          <td>{p.id}</td>
-                          <td>{p.department}</td>
-                          <td>{p.title}</td>
-                          <td>{p.type}</td>
-                          <td>
-                            <Status value={p.status} />
-                          </td>
-                          <td>
-                            <button
-                              aria-label={"Actions for " + p.name}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                profile(p, "Employee actions");
-                              }}
-                            >
-                              <Ellipsis />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              </div>
+              {(directory || page === "Overview") && (
+                <div className="metrics">
+                  {metrics.map(([label, icon, count, v], i) => (
+                    <Metric
+                      key={label}
+                      {...{ label, icon, count, i }}
+                      onClick={() => open("Employees", v, !live && i === 3)}
+                    />
+                  ))}
                 </div>
               )}
-              <div className="bottom">
-                Showing {rows.length ? begin + 1 : 0}–
-                {Math.min(begin + limit, rows.length)} of {rows.length}
-                <select
-                  aria-label="Rows per page"
-                  value={limit}
-                  onChange={(e) => {
-                    size(+e.target.value);
-                    go(1);
-                  }}
-                >
-                  {[10, 20, 50].map((n) => (
-                    <option key={n} value={n}>
-                      {n} per page
-                    </option>
-                  ))}
-                </select>
-                <button
-                  aria-label="Previous page"
-                  disabled={!begin}
-                  onClick={() => go(num - 1)}
-                >
-                  <ChevronLeft />
-                </button>
-                {num}
-                <button
-                  aria-label="Next page"
-                  disabled={begin + limit >= rows.length}
-                  onClick={() => go(num + 1)}
-                >
-                  <ChevronRight />
-                </button>
-              </div>
-            </section>
+              {live && directory && <Feedback state={overview} />}
+              {live && (directory || page === "Overview") && (
+                <Feedback state={directoryState} />
+              )}
+              {live && page === "Overview" && (
+                <Overview state={overview} open={open} />
+              )}
+              {page === "Overview" && <h2>Employees by department</h2>}
+              {master ? (
+                <Masters
+                  key={kind}
+                  kind={kind}
+                  admin={admin}
+                  changed={changed}
+                />
+              ) : live && page === "Org chart" ? (
+                <Organization tree={org} />
+              ) : page === "Org chart" ? (
+                <ul className="tree">
+                  {people.filter((p) => !p.manager).map(tree)}
+                </ul>
+              ) : !directory ? (
+                groupList(groups[page] || "department")
+              ) : (
+                <section className="panel">
+                  <div className="toolbar">
+                    <label className="search">
+                      <Search />
+                      <input
+                        type="search"
+                        placeholder="Search employees..."
+                        value={query}
+                        onChange={(e) => {
+                          search(e.target.value);
+                          reset();
+                        }}
+                      />
+                    </label>
+                    {["department", "status"].map((k) => (
+                      <label key={k} className="dropdown">
+                        {filters[k] ||
+                          (k === "department"
+                            ? "All departments"
+                            : "All statuses")}
+                        <ChevronDown />
+                        <select
+                          aria-label={columns[k]}
+                          value={filters[k]}
+                          onChange={(e) => {
+                            filter({ ...filters, [k]: e.target.value });
+                            reset();
+                          }}
+                        >
+                          <option value="">
+                            All {k === "status" ? "statuses" : "departments"}
+                          </option>
+                          {options[k].map((v) => (
+                            <option key={v}>{v}</option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                    <button
+                      className="btn"
+                      onClick={() => {
+                        setPending(filters);
+                        show("Filters");
+                      }}
+                    >
+                      <SlidersHorizontal />
+                      Filters
+                    </button>
+                    <div className="switch">
+                      {[List, LayoutGrid].map((Icon, i) => (
+                        <button
+                          key={i}
+                          aria-label={i ? "Grid view" : "List view"}
+                          aria-pressed={grid === !!i}
+                          onClick={() => view(!!i)}
+                        >
+                          <Icon />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {(activeFilters.length > 0 || recent) && (
+                    <div className="chips">
+                      {activeFilters.map(([k, v]) => (
+                        <button
+                          key={k}
+                          onClick={() => {
+                            filter({ ...filters, [k]: "" });
+                            reset();
+                          }}
+                        >
+                          {v}
+                          <X />
+                        </button>
+                      ))}
+                      {recent && (
+                        <button
+                          onClick={() => {
+                            setRecent(false);
+                            reset();
+                          }}
+                        >
+                          Hired in last 30 days
+                          <X />
+                        </button>
+                      )}
+                      <button onClick={() => open()}>Clear all</button>
+                    </div>
+                  )}
+                  {live &&
+                  (directoryState.loading ||
+                    directoryState.error) ? null : !rows.length ? (
+                    <center>
+                      <h2>No employees found</h2>
+                      <button className="btn" onClick={() => open()}>
+                        Clear search and filters
+                      </button>
+                    </center>
+                  ) : grid ? (
+                    <div className="cards">
+                      {visible.map((p) => (
+                        <button
+                          className="group"
+                          key={p.id}
+                          onClick={() => profile(p)}
+                        >
+                          <Avatar person={p} />
+                          <b>{p.name}</b>
+                          <span>
+                            {p.title} · {p.department}
+                          </span>
+                          <Status value={p.status} />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>
+                              <input
+                                aria-label="Select page"
+                                type="checkbox"
+                                checked={all}
+                                onChange={() =>
+                                  select(
+                                    all
+                                      ? selected.filter(
+                                          (id) =>
+                                            !visible.some((p) => p.id === id),
+                                        )
+                                      : unique([
+                                          ...selected,
+                                          ...visible.map((p) => p.id),
+                                        ]),
+                                  )
+                                }
+                              />
+                            </th>
+                            {Object.keys(columns)
+                              .slice(0, 6)
+                              .map((k) => (
+                                <th key={k}>
+                                  <button
+                                    onClick={() => {
+                                      setSort([k, k === key ? -dir : 1]);
+                                      go(1);
+                                    }}
+                                  >
+                                    {columns[k]}
+                                    {k === key ? (
+                                      dir === 1 ? (
+                                        " ↑"
+                                      ) : (
+                                        " ↓"
+                                      )
+                                    ) : (
+                                      <ArrowUpDown />
+                                    )}
+                                  </button>
+                                </th>
+                              ))}
+                            <th />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visible.map((p) => (
+                            <tr key={p.id} onClick={() => profile(p)}>
+                              <td onClick={(e) => e.stopPropagation()}>
+                                <input
+                                  type="checkbox"
+                                  aria-label={"Select " + p.name}
+                                  checked={selected.includes(p.id)}
+                                  onChange={(e) =>
+                                    select(
+                                      e.target.checked
+                                        ? [...selected, p.id]
+                                        : selected.filter((id) => id !== p.id),
+                                    )
+                                  }
+                                />
+                              </td>
+                              <td>
+                                <button className="person">
+                                  <Avatar person={p} />
+                                  <div>
+                                    <b>{p.name}</b>
+                                    <span>{p.email}</span>
+                                  </div>
+                                </button>
+                              </td>
+                              <td>{p.id}</td>
+                              <td>{p.department}</td>
+                              <td>{p.title}</td>
+                              <td>{p.type}</td>
+                              <td>
+                                <Status value={p.status} />
+                              </td>
+                              <td>
+                                <button
+                                  aria-label={"Actions for " + p.name}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    profile(p, "Employee actions");
+                                  }}
+                                >
+                                  <Ellipsis />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  <div className="bottom">
+                    Showing {rows.length ? begin + 1 : 0}–
+                    {Math.min(begin + limit, rows.length)} of {rows.length}
+                    <select
+                      aria-label="Rows per page"
+                      value={limit}
+                      onChange={(e) => {
+                        size(+e.target.value);
+                        go(1);
+                      }}
+                    >
+                      {[10, 20, 50].map((n) => (
+                        <option key={n} value={n}>
+                          {n} per page
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      aria-label="Previous page"
+                      disabled={!begin}
+                      onClick={() => go(num - 1)}
+                    >
+                      <ChevronLeft />
+                    </button>
+                    {num}
+                    <button
+                      aria-label="Next page"
+                      disabled={begin + limit >= rows.length}
+                      onClick={() => go(num + 1)}
+                    >
+                      <ChevronRight />
+                    </button>
+                  </div>
+                </section>
+              )}
+            </>
           )}
         </article>
       </main>

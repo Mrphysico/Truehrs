@@ -11,7 +11,8 @@ function remember(value) {
   window.dispatchEvent(new Event("truehrs-session"));
 }
 async function send(path, method, body, token, signal) {
-  const headers = { Accept: "application/json" };
+  const csv = path.split("?")[0].endsWith(".csv");
+  const headers = { Accept: csv ? "text/csv" : "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = "Bearer " + token;
   const res = await fetch(base + path, {
@@ -20,6 +21,11 @@ async function send(path, method, body, token, signal) {
     body: JSON.stringify(body),
     signal: signal || AbortSignal.timeout(20000),
   });
+  if (csv && res.ok) {
+    if (!res.headers.get("content-type")?.includes("text/csv"))
+      throw Error("Expected a CSV file.");
+    return res.blob();
+  }
   const raw = await res.text();
   let json;
   try {
@@ -115,7 +121,26 @@ async function pages(path, filters, signal) {
   }
 }
 const idPath = (id) => "/users/" + encodeURIComponent(id);
+const runPath = (id) => "/hr/payroll/runs/" + encodeURIComponent(id);
+const query = (values) =>
+  new URLSearchParams(
+    Object.entries(values).filter(([, v]) => v !== "" && v != null),
+  );
 export const api = {
+  roster: (filters, signal) =>
+    request("/hr/master-list?" + query(filters), "GET", undefined, signal),
+  rosterCsv: (filters) =>
+    request("/hr/master-list/export.csv?" + query(filters)),
+  salaries: (signal) =>
+    request("/hr/salary-structures", "GET", undefined, signal),
+  setSalary: (id, data) =>
+    request("/hr/salary-structures/" + encodeURIComponent(id), "PUT", data),
+  runPayroll: (body) => request("/hr/payroll/run", "POST", body),
+  runs: (signal) => request("/hr/payroll/runs", "GET", undefined, signal),
+  run: (id, signal) => request(runPath(id), "GET", undefined, signal),
+  setStatus: (id, status) =>
+    request(runPath(id) + "/status", "PATCH", { status }),
+  payrollCsv: (id) => request(runPath(id) + "/export.csv"),
   async overview(signal) {
     const result = await request("/hr/overview", "GET", undefined, signal);
     if (!result?.workforce || !result?.masters)
