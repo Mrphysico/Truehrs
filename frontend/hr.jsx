@@ -35,7 +35,7 @@ export function Feedback({ state }) {
   if (state.loading) return <p role="status">Loading…</p>;
   return null;
 }
-function Submit({ children, action, label, disabled = false }) {
+export function Submit({ children, action, label, disabled = false }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   return (

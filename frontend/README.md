@@ -32,3 +32,9 @@ Run `./start-local.ps1` from PowerShell to start missing services. The local Pos
 The database already has 128 fictional workforce records plus the seeded admin. The initial import script seed-local.mjs is only for a fresh local database containing the admin alone.
 
 Run `node --env-file=../server/.env verify-local.mjs` from this folder to check the running stack with Edge. This separate integration check sends actual writes to the local database, uses uniquely named temporary records, removes them and compares the overview before and after. See [local results](local-results.md). Do not point the development proxy at a shared or production server when running this test.
+
+## Master list, salary structures and payroll
+
+In connected mode, open Master list to filter the roster, select an employee for details, or download all matching records. Admins can set monthly amounts under Salary structures. Payroll lists periods and lets you open a month and select an employee for the full payslip. Managers can view and export the roster and payroll. Only admins can set salaries, generate drafts, approve or mark paid. Marking paid records a status and does not send money.
+
+After updating the server, run `npm run prisma:deploy` and `npm run build` in the server folder and restart the API. For the local integration check run `node --env-file=../server/.env verify-payroll.mjs`. This test requires the local database, running services, seeded data and an unused November 2099. It creates and removes two test accounts and a temporary run. See [payroll results](payroll-results.md).
