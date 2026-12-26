@@ -34,22 +34,169 @@ enum EventResult {
   USER_NOT_FOUND
 }
 
-model User {
-  id           String    @id @default(cuid())
-  name         String
-  email        String    @unique
-  employeeCode String    @unique
-  passwordHash String?
-  role         Role      @default(MEMBER)
-  consentAt    DateTime?
-  active       Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+enum EmploymentType {
+  EMPLOYEE
+  CONTRACT_WORKER
+}
 
-  faceEmbeddings  FaceEmbedding[]
-  attendances     Attendance[]
-  attendanceEvents AttendanceEvent[]
-  refreshTokens   RefreshToken[]
+enum EmploymentEventType {
+  JOINED
+  TRANSFERRED
+  PROMOTED
+  EXITED
+  REACTIVATED
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  plants Plant[]
+}
+
+model Plant {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  code      String   @unique
+  location  String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sections Section[]
+  users    User[]
+
+  @@index([companyId])
+}
+
+model Section {
+  id        String   @id @default(cuid())
+  plantId   String
+  name      String
+  code      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  plant       Plant        @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  departments Department[]
+  users       User[]
+
+  @@unique([plantId, code])
+  @@index([plantId])
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  sectionId String
+  name      String
+  code      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  users   User[]
+
+  @@unique([sectionId, code])
+  @@index([sectionId])
+}
+
+model Designation {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  level     String?
+  category  String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+}
+
+model Contractor {
+  id               String    @id @default(cuid())
+  name             String
+  code             String    @unique
+  contactName      String?
+  contactEmail     String?
+  contactPhone     String?
+  contractScope    String?
+  validFrom        DateTime?
+  validUntil       DateTime?
+  approvedManpower Int?
+  active           Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  users User[]
+}
+
+model User {
+  id             String         @id @default(cuid())
+  name           String
+  email          String         @unique
+  employeeCode   String         @unique
+  passwordHash   String?
+  role           Role           @default(MEMBER)
+  employmentType EmploymentType @default(EMPLOYEE)
+  phone          String?
+  joinedAt       DateTime?
+  exitedAt       DateTime?
+  consentAt      DateTime?
+  active         Boolean        @default(true)
+  plantId        String?
+  sectionId      String?
+  departmentId   String?
+  designationId  String?
+  contractorId   String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  plant       Plant?       @relation(fields: [plantId], references: [id], onDelete: SetNull)
+  section     Section?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  department  Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  designation Designation? @relation(fields: [designationId], references: [id], onDelete: SetNull)
+  contractor  Contractor?  @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+
+  faceEmbeddings    FaceEmbedding[]
+  attendances       Attendance[]
+  attendanceEvents  AttendanceEvent[]
+  refreshTokens     RefreshToken[]
+  employmentHistory EmploymentHistory[]
+
+  @@index([plantId])
+  @@index([sectionId])
+  @@index([departmentId])
+  @@index([designationId])
+  @@index([contractorId])
+  @@index([employmentType])
+}
+
+model EmploymentHistory {
+  id            String              @id @default(cuid())
+  userId        String
+  eventType     EmploymentEventType
+  plantId       String?
+  sectionId     String?
+  departmentId  String?
+  designationId String?
+  contractorId  String?
+  reason        String?
+  effectiveAt   DateTime            @default(now())
+  createdById   String?
+  createdAt     DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, effectiveAt])
 }
 
 model FaceEmbedding {
