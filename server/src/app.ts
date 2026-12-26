@@ -6,6 +6,7 @@ import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { authRouter } from "./routes/auth";
 import { attendanceRouter } from "./routes/attendance";
+import { contractorRouter } from "./routes/contractor";
 import { deviceRouter } from "./routes/device";
 import { hrRouter } from "./routes/hr";
 import { payrollRouter } from "./routes/payroll";
@@ -46,6 +47,7 @@ export function createApp() {
   app.use("/api/reports", reportsRouter);
   app.use("/api/hr", hrRouter);
   app.use("/api/hr", payrollRouter);
+  app.use("/api/contractor", contractorRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

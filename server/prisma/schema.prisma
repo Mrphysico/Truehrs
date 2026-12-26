@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   MANAGER
+  CONTRACTOR
   MEMBER
 }
 
@@ -50,6 +51,20 @@ enum EmploymentEventType {
 enum PayrollRunStatus {
   DRAFT
   APPROVED
+  PAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ContractorBillStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
   PAID
 }
 
@@ -142,7 +157,10 @@ model Contractor {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  users User[]
+  users            User[]
+  shiftRosters     ShiftRoster[]
+  leaveRequests    LeaveRequest[]
+  contractorBills  ContractorBill[]
 }
 
 model User {
@@ -179,6 +197,10 @@ model User {
   employmentHistory EmploymentHistory[]
   salaryStructure   SalaryStructure?
   payslips          Payslip[]
+  workerWageRate    WorkerWageRate?
+  shiftRosters      ShiftRoster[]
+  leaveRequests     LeaveRequest[]
+  contractorBillItems ContractorBillItem[]
 
   @@index([plantId])
   @@index([sectionId])
@@ -264,6 +286,99 @@ model Payslip {
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([payrollRunId, userId])
+  @@index([userId])
+}
+
+model WorkerWageRate {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  dailyRate          Float    @default(0)
+  overtimeHourlyRate Float    @default(0)
+  effectiveFrom      DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ShiftRoster {
+  id           String   @id @default(cuid())
+  contractorId String
+  userId       String
+  shiftName    String
+  shiftDate    DateTime
+  startsAt     String
+  endsAt       String
+  createdAt    DateTime @default(now())
+
+  contractor Contractor @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, shiftDate])
+  @@index([contractorId, shiftDate])
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  userId       String
+  contractorId String?
+  fromDate     DateTime
+  toDate       DateTime
+  reason       String?
+  status       LeaveStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contractor Contractor? @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+
+  @@index([contractorId, status])
+  @@index([userId])
+}
+
+model ContractorBill {
+  id            String               @id @default(cuid())
+  contractorId  String
+  year          Int
+  month         Int
+  status        ContractorBillStatus @default(DRAFT)
+  workerCount   Int                  @default(0)
+  totalDays     Int                  @default(0)
+  totalWages    Float                @default(0)
+  serviceCharge Float                @default(0)
+  deductions    Float                @default(0)
+  netAmount     Float                @default(0)
+  notes         String?
+  submittedAt   DateTime?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  reviewNote    String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  contractor Contractor           @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  items      ContractorBillItem[]
+
+  @@unique([contractorId, year, month])
+  @@index([contractorId, status])
+}
+
+model ContractorBillItem {
+  id          String   @id @default(cuid())
+  billId      String
+  userId      String
+  payableDays Int      @default(0)
+  dailyRate   Float    @default(0)
+  wageAmount  Float    @default(0)
+  createdAt   DateTime @default(now())
+
+  bill ContractorBill @relation(fields: [billId], references: [id], onDelete: Cascade)
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([billId, userId])
   @@index([userId])
 }
 
