@@ -13,7 +13,13 @@ Use Node 22.12+ and run `npm ci` followed by `npm run dev`. Open the printed add
 
 ## Connected workspace
 
-Login and rotating tokens use sessionStorage. Admins can add and edit people and manage companies, plants, sections, departments, designations and contractors. Managers get read-only access. Members see their own history.
+Login and rotating tokens use sessionStorage. Admins can add and edit people and manage companies, plants, sections, departments, designations and contractors. Managers have read-only access to the directory and organization settings. Members see their own history and attendance corrections.
+
+### Approvals
+
+Admins and managers can open Approvals to review leave requests, contractor bills and attendance corrections, manage exception flags and filter the audit trail. Members can request a correction from their account page and contractors from Corrections in their portal. The server must enforce role and ownership checks, prevent self-review, update attendance and write audit records.
+
+The client expects the nine routes under /api/approvals, plus the existing sessions, contractor and users APIs. The browser fixtures in approvals.spec.js assume lists return data and pagination.totalPages, the inbox includes pendingCorrections, pendingLeaves, submittedBills and openFlagCount, and correction reviews accept status and optional reviewNote. Verify these fields and the flag enums in approvals.jsx against the deployed routes before release.
 
 Overview shows workforce and active master counts. Card sparklines are decorative. List requests read all pages in batches of 100 for local sorting, filtering and CSV export. Employee IDs displayed in the table are employee codes. Requests use database IDs.
 

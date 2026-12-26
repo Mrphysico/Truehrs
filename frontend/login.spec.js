@@ -52,6 +52,9 @@ test("Login error and retry with remembered email", async ({ page }) => {
   await page.route("**/api/users/1/history", (route) =>
     route.fulfill({ json: { data: [] } }),
   );
+  await page.route("**/api/approvals/corrections?*", (route) =>
+    route.fulfill({ json: { data: [], pagination: { totalPages: 1 } } }),
+  );
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByText("Sign out").click();
   await expect(page.getByLabel("Email")).toHaveValue("demo@example.test");

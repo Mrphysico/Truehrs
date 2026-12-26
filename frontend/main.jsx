@@ -60,7 +60,8 @@ import {
 import { Modal } from "./modal";
 import { MasterList, Salaries, Payroll } from "./payroll";
 import { ContractorPortal } from "./contractor";
-import { ClipboardList, Wallet, ReceiptText } from "lucide-react";
+import { Approvals } from "./approvals";
+import { Inbox, ClipboardList, Wallet, ReceiptText } from "lucide-react";
 const livePages = {
   Overview: LayoutDashboard,
   Employees: Users,
@@ -404,6 +405,17 @@ function App({ user, connect, portal }) {
                 <Icon />
                 {name}
               </button>
+              {live &&
+                name === "Overview" &&
+                ["ADMIN", "MANAGER"].includes(user.role) && (
+                  <button
+                    className={page === "Approvals" ? "chosen" : ""}
+                    onClick={() => open("Approvals")}
+                  >
+                    <Inbox />
+                    Approvals
+                  </button>
+                )}
               {live && name === "Contractors" && (
                 <button onClick={portal}>
                   <HardHat />
@@ -464,7 +476,7 @@ function App({ user, connect, portal }) {
               ? "Compensation"
               : page === "Org chart"
                 ? "Organization"
-                : page === "Overview"
+                : ["Overview", "Approvals"].includes(page)
                   ? "Main"
                   : "Workforce"}
           </span>
@@ -491,7 +503,9 @@ function App({ user, connect, portal }) {
           </button>
         </header>
         <article>
-          {live && page === "Master list" ? (
+          {live && page === "Approvals" ? (
+            <Approvals user={user} people={people} />
+          ) : live && page === "Master list" ? (
             <MasterList org={org} />
           ) : live && admin && page === "Salary structures" ? (
             <Salaries people={people} directory={directoryState} />
@@ -1149,8 +1163,9 @@ function Root() {
     return <Login cancel={!liveDefault ? () => connect(false) : undefined} />;
   if (user?.role === "MEMBER")
     return (
-      <section className="login panel">
+      <section className="login panel memberHome" key={user.id}>
         <Account user={user} />
+        <Approvals user={user} />
         <h2>My employment history</h2>
         <Workflow p={{ uid: user.id }} mode="History" />
       </section>
