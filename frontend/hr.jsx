@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, RefreshCw, Building2 } from "lucide-react";
-import { api, resources, login, logout } from "./api";
+import { api, resources, logout } from "./api";
 import { Modal } from "./modal";
 
 export function useRemote(load, deps, enabled = true) {
@@ -70,34 +70,7 @@ export function Submit({ children, action, label, disabled = false }) {
     </form>
   );
 }
-export function Login({ cancel }) {
-  return (
-    <section className="login panel">
-      <h2>Sign in to Truehrs</h2>
-      <p>Use your HR account to access the connected workspace.</p>
-      <Submit label="Sign in" action={login}>
-        <label>
-          Email
-          <input name="email" type="email" autoComplete="username" required />
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-          />
-        </label>
-      </Submit>
-      {cancel && (
-        <button className="btn" onClick={cancel}>
-          Back to demo
-        </button>
-      )}
-    </section>
-  );
-}
+export { Login } from "./Login";
 export function Account({ user }) {
   return (
     <>
